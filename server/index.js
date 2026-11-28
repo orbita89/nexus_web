@@ -72,6 +72,18 @@ if (PEOPLE_REFRESH_SEC > 0) {
 	setInterval(tick, PEOPLE_REFRESH_SEC * 1000).unref();
 }
 
+/**
+ * Лента коллекций пользователей (/collections/all): новые коллекции пользователей появляются в ней не чаще раза в
+ * ISR_COLLECTIONS_REFRESH_SEC (по умолчанию 15 минут) — сигнала на каждую новую нет, чтобы
+ * частые правки пользователей не гоняли перерисовку. 0 — выключено.
+ */
+const COLLECTIONS_REFRESH_SEC = Number(process.env.ISR_COLLECTIONS_REFRESH_SEC ?? 900);
+if (COLLECTIONS_REFRESH_SEC > 0) {
+	const tick = () =>
+		isr.regenerate('/collections/all').catch((e) => console.error('ISR /collections/all:', e));
+	setInterval(tick, COLLECTIONS_REFRESH_SEC * 1000).unref();
+}
+
 const httpServer = http.createServer(async (req, res) => {
 	const url = new URL(req.url ?? '/', 'http://internal');
 
@@ -246,7 +258,8 @@ async function revalidate(req, res) {
 			return reply(202, { started: isr.regenerateAll(kind) });
 		} catch {
 			return reply(400, {
-				error: 'kind: movie, series, book, game, painting, person, tag, studio, award, home'
+				error:
+					'kind: movie, series, book, game, painting, person, tag, studio, award, collection, home'
 			});
 		}
 	}

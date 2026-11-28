@@ -2,12 +2,13 @@ import { error } from '@sveltejs/kit';
 import { publicApi } from '#lib/api/client.ts';
 import { unwrap } from '#lib/api/errors.ts';
 import { orError, ratingsFor } from '#lib/catalog/load.ts';
-import type { PageLoad } from './$types';
+import type { PageServerLoad } from './$types';
 
-// Церемония — статика, как карточка: правка в админке присылает сигнал на перерисовку.
+// Церемония — статика, как карточка (+page.server.ts: при переходе по ссылке — __data.json с
+// диска, без запроса в API). Правка в админке присылает сигнал на перерисовку.
 export const prerender = 'auto';
 
-export const load: PageLoad = async ({ fetch, url, params }) => {
+export const load: PageServerLoad = async ({ fetch, url, params }) => {
 	// Год в адресе — четыре цифры: кривой не уходит в API (там он int и дал бы 400).
 	if (!/^\d{4}$/.test(params.year)) error(404, 'Такой церемонии нет.');
 	const api = publicApi(fetch, url);

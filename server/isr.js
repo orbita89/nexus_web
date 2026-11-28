@@ -18,7 +18,7 @@ const gz = promisify(gzip);
  * не попадут `..` и `%2e`. Те же адреса — в location статики deploy/nginx.conf.
  */
 export const STATIC_PAGE =
-	/^(\/people|\/(?:films|series|books|games|paintings|studios|people|tags)\/[a-z0-9]+(?:-[a-z0-9]+)*|\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/\d{4})?)(\/__data\.json)?$/;
+	/^(\/people|\/awards|\/collections|\/collections\/(?![0-9a-f]{8}-[0-9a-f]{4}-)[a-z0-9]+(?:-[a-z0-9]+)*(?:\/similar)?|\/(?:films|series|books|games|paintings|studios|people|tags)\/[a-z0-9]+(?:-[a-z0-9]+)*|\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/\d{4})?)(\/__data\.json)?$/;
 
 /** Главная: адрес без слага, поэтому её данные лежат в /__data.json, а не в //__data.json. */
 export const HOME = /^\/(__data\.json)?$/;
@@ -36,9 +36,16 @@ export function staticPage(pathname) {
 
 /**
  * Карточки разделов: их десятки и сотни тысяч, поэтому на диске они по папкам из первых двух
- * символов slug и только в .br (staticFiles, brOnly). Премии и главная — плоско, с .html/.gz.
+ * символов slug (staticFiles). Премии, списки и главная — плоско. Все — только в .br (brOnly).
  */
-const SHARDED = /^\/(films|series|books|games|paintings|studios|people|tags)\/([a-z0-9-]+)$/;
+const SHARDED =
+	/^\/(films|series|books|games|paintings|studios|people|tags|collections)\/([a-z0-9-]+)$/;
+
+/**
+ * «Похожие» подборки редакции: рядом с ней, в её папке —
+ * /collections/dyuna/similar → collections/dy/dyuna/similar.html.br. Обсуждение — живое, не здесь.
+ */
+const COLLECTION_SUB = /^\/collections\/([a-z0-9-]+)\/(similar)$/;
 
 /**
  * Файлы страницы на диске (без корня): HTML и данные. Адрес сайта не меняется — меняется только
@@ -49,6 +56,11 @@ const SHARDED = /^\/(films|series|books|games|paintings|studios|people|tags)\/([
 export function staticFiles(path) {
 	const card = SHARDED.exec(path);
 	if (path === '/') return { html: '/index.html', data: '/__data.json' };
+	const sub = COLLECTION_SUB.exec(path);
+	if (sub) {
+		const base = `/collections/${sub[1].slice(0, 2)}/${sub[1]}/${sub[2]}`;
+		return { html: `${base}.html`, data: `${base}/__data.json` };
+	}
 	const base = card ? `/${card[1]}/${card[2].slice(0, 2)}/${card[2]}` : path;
 	return { html: `${base}.html`, data: `${base}/__data.json` };
 }
@@ -60,20 +72,24 @@ export function staticFiles(path) {
 export function pathOfFile(file) {
 	const path = file.replace(/\.html(\.br)?$/, '');
 	const card =
-		/^\/(films|series|books|games|paintings|studios|people|tags)\/[a-z0-9-]{1,2}\/([a-z0-9-]+)$/.exec(
+		/^\/(films|series|books|games|paintings|studios|people|tags|collections)\/[a-z0-9-]{1,2}\/([a-z0-9-]+)$/.exec(
 			path
 		);
-	return card ? `/${card[1]}/${card[2]}` : path;
+	if (card) return `/${card[1]}/${card[2]}`;
+	const sub = /^\/collections\/[a-z0-9-]{1,2}\/([a-z0-9-]+)\/(similar)$/.exec(path);
+	return sub ? `/collections/${sub[1]}/${sub[2]}` : path;
 }
 
 /**
- * Страница хранится только сжатой (`.br`): карточки разделов (SHARDED). Их сотни тысяч, а brotli понимают все
+ * Страница хранится только сжатой (`.br`): все статические страницы — карточки разделов, премии,
+ * списки, главная. Карточек сотни тысяч, а brotli понимают все
  * современные браузеры (~97%) — nginx отдаёт им `.br` как есть. Остальным (старые браузеры,
  * роботы превью, curl) `.br` распаковывает Node (server/index.js) — тоже с диска, без API.
  * Несжатого файла и `.gz` нет: место на диске в разы меньше, inode — вдвое.
- * @param {string} path адрес страницы
+ * @param {string} _path адрес страницы
  */
-export const brOnly = (path) => SHARDED.test(path);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const brOnly = (_path) => true;
 
 /**
  * Клиент принимает brotli: `br` в Accept-Encoding, и не с `q=0`.
@@ -135,6 +151,7 @@ const GROUPS = {
 	tag: { dir: 'tags' },
 	studio: { dir: 'studios' },
 	award: { dir: 'awards' },
+	collection: { dir: 'collections' },
 	home: { dir: null }
 };
 /** Каталоги статики на диске (обход рекурсивный: шарды, годы церемоний). */
@@ -292,8 +309,10 @@ export function createIsr({ server, root, origin, backend }) {
 		if (!kind || kind in SECTION) lists.push(cataloguePaths(kind));
 		if (!kind || kind === 'person')
 			lists.push(pagedPaths('people', (p) => `/people/${p.slug}`).then((p) => ['/people', ...p]));
-		if (!kind || kind === 'award') lists.push(pagedPaths('awards', (a) => `/awards/${a.slug}`));
+		if (!kind || kind === 'award')
+			lists.push(pagedPaths('awards', (a) => `/awards/${a.slug}`).then((p) => ['/awards', ...p]));
 		if (!kind || kind === 'tag') lists.push(tagPaths());
+		if (!kind || kind === 'collection') lists.push(collectionPaths());
 		return (await Promise.all(lists)).flat();
 	}
 
@@ -318,6 +337,20 @@ export function createIsr({ server, root, origin, backend }) {
 			paths.push(...page.items.map(path));
 		}
 		return paths;
+	}
+
+	/**
+	 * Подборки редакции (особые коллекции со slug), их список /collections и лента коллекций
+	 * пользователей /collections/all. Коллекции
+	 * пользователей (/collections/{uuid}) — живые, в статику не попадают.
+	 */
+	async function collectionPaths() {
+		/** @type {{ slug?: string | null }[]} */
+		const featured = await getJson('/api/v1/social/collections/featured');
+		const slugs = featured.flatMap((c) =>
+			c.slug ? [`/collections/${c.slug}`, `/collections/${c.slug}/similar`] : []
+		);
+		return ['/collections', '/collections/all', ...slugs];
 	}
 
 	/** Теги и жанры: список одним ответом; без работ страницы нет — пропускаем. */

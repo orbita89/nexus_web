@@ -3,6 +3,7 @@
 
 import type { Api } from '#lib/api/client.ts';
 import { ApiError, unwrap } from '#lib/api/errors.ts';
+import { PAGE_SIZE } from '#lib/catalog/url.ts';
 import type {
 	SchemaCollection,
 	SchemaCollectionBySlug,
@@ -42,6 +43,15 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
 /** Особые коллекции по порядку (featured_position), без пагинации. Доступно гостю. */
 export function getFeaturedCollections(api: Api): Promise<SchemaCollection[]> {
 	return unwrap(api.social.GET('/api/v1/social/collections/featured'));
+}
+
+/** Лента /collections: новые публичные, с q — поиск (Tantivy). Без q и сдвига — статика страницы. */
+export function collectionsPage(api: Api, query: { q?: string; offset?: number } = {}) {
+	return unwrap(
+		api.social.GET('/api/v1/social/collections', {
+			params: { query: { ...query, limit: PAGE_SIZE } }
+		})
+	);
 }
 
 /** Новые публичные коллекции (страница limit/offset). */

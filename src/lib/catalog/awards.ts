@@ -10,7 +10,10 @@ import type {
 	SchemaEntityKind,
 	SchemaNomination
 } from '#lib/api/generated/catalog.ts';
+import type { Api } from '#lib/api/client.ts';
+import { unwrap } from '#lib/api/errors.ts';
 import { entityHref, KINDS } from './kinds.ts';
+import { PAGE_SIZE } from './url.ts';
 
 /** Вкладки раздела: «Все» и типы работ, по которым премии разделены (`kinds` премии). */
 export const AWARD_TABS = [
@@ -194,3 +197,14 @@ export function awardsTally(awards: readonly SchemaEntityAward[]) {
 	const wins = awards.filter((a) => a.won).length;
 	return { wins, nominations: awards.length - wins };
 }
+
+/** Страница списка премий (/awards): вкладка, поиск, сдвиг. Без них — статика страницы. */
+export const awardsList = (
+	api: Api,
+	query: { kind?: SchemaEntityKind; q?: string; offset?: number } = {}
+) =>
+	unwrap(
+		api.catalog.GET('/api/v1/catalog/awards', {
+			params: { query: { ...query, limit: PAGE_SIZE } }
+		})
+	);

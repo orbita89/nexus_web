@@ -4758,7 +4758,8 @@ export interface components {
 		RegenerateStatic: {
 			/**
 			 * @description Группа: `movie`, `series`, `book`, `game`, `painting`, `person`, `tag`, `studio`, `award`,
-			 *     `home`. Не задана — вся статика.
+			 *     `collection` (подборки редакции, их список и лента `/collections`), `home`. Не задана — вся
+			 *     статика.
 			 * @example book
 			 */
 			kind?: string | null;

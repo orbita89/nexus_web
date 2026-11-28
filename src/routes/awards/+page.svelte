@@ -1,32 +1,58 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
-	import { navigating, page } from '$app/state';
-	import { AWARD_TABS, yearsLabel } from '#lib/catalog/awards.ts';
+	import { page } from '$app/state';
+	import { guestApi } from '#lib/auth/session.svelte.ts';
+	import { AWARD_TABS, awardsList, readAwardKind, yearsLabel } from '#lib/catalog/awards.ts';
 	import { count } from '#lib/catalog/labels.ts';
-	import { filterUrl, withQuery } from '#lib/catalog/url.ts';
+	import { settle } from '#lib/catalog/load.ts';
+	import { filterUrl, readOffset, readText, withQuery } from '#lib/catalog/url.ts';
 	import AwardLogo from '#lib/components/catalog/AwardLogo.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
 	import Pagination from '#lib/components/catalog/Pagination.svelte';
 	import Seo from '#lib/components/catalog/Seo.svelte';
+	import { liveQuery } from '#lib/social/card-live.svelte.ts';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	// Премии: вкладки по типам работ и поиск по названию — всё в адресе. Данные неровные:
 	// у многих премий нет логотипа и описания, у «Эмми» и The Game Awards — считаные церемонии.
-	let { data }: PageProps = $props();
+	let { data: page0 }: PageProps = $props();
+
+	// Страница статическая (+page.server.ts): в page0 — все премии, первая страница. Вкладку, поиск
+	// и сдвиг читаем только в браузере (nginx отдаёт файл без учёта query) и грузим сами.
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
+	const kind = $derived(mounted ? readAwardKind(readText(page.url, 'kind')) : undefined);
+	const q = $derived(mounted ? readText(page.url, 'q') : undefined);
+	const offset = $derived(mounted ? readOffset(page.url) || 0 : 0);
+	const isDefault = $derived(!kind && !q && !offset);
+	const asked = liveQuery(
+		() => ({ kind, q, offset }),
+		async (key) => ({
+			...key,
+			list: key.kind || key.q || key.offset ? await settle(awardsList(guestApi, key)) : null
+		})
+	);
+	const answer = $derived.by(() => {
+		const d = asked.current?.data;
+		return d && d.kind === kind && d.q === q && d.offset === offset ? d.list : null;
+	});
+	const list = $derived(isDefault ? { data: page0.list, error: null } : answer);
+	const loading = $derived(!isDefault && !answer);
+	const data = $derived({ kind, q, list: list ?? { data: null, error: null } });
 
 	let text = $state(page.url.searchParams.get('q') ?? '');
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	const loading = $derived(navigating.to?.url.pathname === page.url.pathname);
 
 	afterNavigate(({ type }) => {
-		if (type !== 'goto') text = data.q ?? '';
+		if (type !== 'goto') text = page.url.searchParams.get('q') ?? '';
 	});
 
 	function search(delay: number) {
 		clearTimeout(timer);
 		timer = setTimeout(() => {
-			if (text.trim() === (data.q ?? '')) return;
+			if (text.trim() === (q ?? '')) return;
 			goto(filterUrl(page.url, { q: text }), { replace: true, reset: false });
 		}, delay);
 	}
@@ -83,6 +109,8 @@
 <div class={['transition-opacity', { 'opacity-50': loading }]} aria-busy={loading}>
 	{#if data.list.error}
 		<LoadError message={data.list.error} />
+	{:else if loading && !data.list.data}
+		<div class="h-64 animate-pulse rounded-box bg-base-200" aria-hidden="true"></div>
 	{:else if data.list.data?.items.length}
 		<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 			{#each data.list.data.items as award (award.id)}

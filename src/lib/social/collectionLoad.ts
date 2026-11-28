@@ -56,8 +56,14 @@ export async function loadCollection(
 	{ fetch, url, params, setHeaders }: CollectionLoadEvent,
 	{
 		suffix = '',
-		cacheControl = 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600'
-	}: { suffix?: string; cacheControl?: string } = {}
+		cacheControl = 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600',
+		others: wantOthers = true
+	}: {
+		suffix?: string;
+		cacheControl?: string;
+		/** Нужны ли похожие подборки: обсуждению — нет, и список особых тогда не грузится. */
+		others?: boolean;
+	} = {}
 ): Promise<CollectionLoadResult> {
 	const cache = (collection: SchemaCollectionDetail) => {
 		if (!browser && collection.is_featured) setHeaders({ 'cache-control': cacheControl });
@@ -67,6 +73,7 @@ export async function loadCollection(
 	const featuredList = () =>
 		(listing ??= getFeaturedCollections(publicApi(fetch, url)).catch(() => []));
 	const othersOf = async (collection: SchemaCollectionDetail) => {
+		if (!wantOthers) return [];
 		if (!collection.is_featured) return mergeSimilar(collection, []);
 		if (collection.related?.length) return mergeSimilar(collection, []);
 		return mergeSimilar(collection, await featuredList());
@@ -74,10 +81,12 @@ export async function loadCollection(
 	const canonical = (c: SchemaCollectionDetail) => buildFeaturedUrl(c) + suffix;
 
 	if (!isUuid(params.id)) {
-		const client = browser ? api : publicApi(fetch, url);
-		// Особая со slug — список подборок грузим параллельно с ней.
-		featuredList();
-		if (browser) await ensureSession();
+		// Особая со slug всегда публичная: токен не нужен. fetch от SvelteKit, а не свой клиент —
+		// тогда в браузере после серверного рендера ответ берётся из страницы (SvelteKit кладёт его
+		// туда), второго запроса в API нет.
+		const client = publicApi(fetch, url);
+		// Особая со slug — список подборок грузим параллельно с ней (если похожие нужны).
+		if (wantOthers) featuredList();
 		const res = await orError(getCollectionBySlug(client, params.id), NOT_FOUND);
 		if (!isCollectionDetail(res)) {
 			redirect(

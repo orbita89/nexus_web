@@ -43,7 +43,7 @@
 	const kinds = $derived(KINDS.filter((k) => scopes.includes(k.slug)));
 	/** Куда ведёт «Найти»: люди и коллекции живут на своих страницах, типы — на общей выдаче. */
 	const action = $derived(
-		solo === 'people' ? '/people' : solo === 'collections' ? '/collections' : '/search'
+		solo === 'people' ? '/people' : solo === 'collections' ? '/collections/all' : '/search'
 	);
 
 	async function entities(q: string): Promise<Hit[]> {

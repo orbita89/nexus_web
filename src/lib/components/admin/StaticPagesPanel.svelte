@@ -22,6 +22,7 @@
 		| 'tag'
 		| 'studio'
 		| 'award'
+		| 'collection'
 		| 'home';
 	/** '' — вся статика: главная, все разделы, студии, премии. */
 	let { kind: initial = '' }: { kind?: Kind } = $props();
@@ -36,6 +37,7 @@
 		{ value: 'tag', label: 'Теги и жанры' },
 		{ value: 'studio', label: 'Студии' },
 		{ value: 'award', label: 'Премии' },
+		{ value: 'collection', label: 'Подборки' },
 		{ value: 'home', label: 'Главная' }
 	];
 	// svelte-ignore state_referenced_locally
