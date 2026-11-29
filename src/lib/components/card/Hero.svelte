@@ -1,6 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { SchemaEntityDetail, SchemaPaintingMetadata } from '#lib/api/generated/catalog.ts';
+	import type {
+		SchemaEntityDetail,
+		SchemaEntitySummary,
+		SchemaPaintingMetadata
+	} from '#lib/api/generated/catalog.ts';
 	import { keyFactRows } from '#lib/catalog/card.ts';
 	import { sizeOf } from '#lib/catalog/labels.ts';
 	import type { Canvas, ViewerFocus } from '#lib/catalog/paintings.ts';
@@ -23,6 +27,7 @@
 	let {
 		entity,
 		trailers,
+		similar,
 		parent = null,
 		canvas = null,
 		openCrop = $bindable(null),
@@ -31,6 +36,8 @@
 	}: {
 		entity: SchemaEntityDetail;
 		trailers: TrailerSource[];
+		/** Похожие картины из статики: по ним листает ArtNav. */
+		similar?: SchemaEntitySummary[];
 		/** Сериал над названием сезона: «Сезон 2» сам по себе ничего не говорит. */
 		parent?: { title: string; href: string } | null;
 		/** Холст картины: исходник для увеличения, если он есть, иначе обложка. */
@@ -131,7 +138,7 @@
 	<section aria-label="Шапка: {entity.title}" class="mb-12">
 		<!-- Листание холстов: следующая картина того ряда, из которого сюда пришли. Холст лежит
 		     внутри ArtNav, между стрелками, — они стоят в полях и не закрывают живопись. -->
-		<ArtNav slug={entity.slug}>
+		<ArtNav slug={entity.slug} {similar}>
 			<ArtViewer
 				src={canvas?.src ?? entity.cover_url}
 				title={entity.title}

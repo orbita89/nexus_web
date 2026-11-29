@@ -7,7 +7,7 @@
 	import { ratingsOf, type Ratings } from '#lib/catalog/load.ts';
 	import { archivePage as fetchArchive, SEARCH_MAX_LIMIT } from '#lib/catalog/search.ts';
 	import { keepShown, shown as shownFeed } from '#lib/catalog/shown.ts';
-	import type { Row } from '#lib/catalog/row.ts';
+	import { withItems, type Row } from '#lib/catalog/row.ts';
 	import { PAGE_SIZE, feedKey, moreUrl, readMore, shownSize } from '#lib/catalog/url.ts';
 	import ArchiveCard from './ArchiveCard.svelte';
 	import ArtWall from './ArtWall.svelte';
@@ -45,11 +45,14 @@
 		row?: Row;
 	} = $props();
 
+
 	/** Бэкенд листает архив только до offset 1000. */
 	const ARCHIVE_MAX_OFFSET = 1000;
 
 	// Новый запрос (другой first) — выдача заново; «Показать ещё» дописывает поверх.
 	let site = $derived([...first.items]);
+	/** Ряд вместе с показанными работами: карточка листает их без запроса соседей. */
+	const listed = $derived(withItems(row, site));
 	let siteNext = $derived(first.offset + first.items.length);
 	/** total у поиска — оценка Tantivy: пустая порция тоже значит «всё». */
 	let siteDone = $derived(first.offset + first.items.length >= first.total);
@@ -199,7 +202,7 @@
 </script>
 
 {#snippet tile(entity: SchemaEntitySummary)}
-	<EntityCard {entity} {showKind} {wall} {row} rating={allRatings[entity.slug]} />
+	<EntityCard {entity} {showKind} {wall} row={listed} rating={allRatings[entity.slug]} />
 {/snippet}
 
 <!-- Клик по карточке запоминаем на всю выдачу: назад вернёмся ровно к ней. -->

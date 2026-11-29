@@ -3,7 +3,7 @@
 	import { unwrap } from '#lib/api/errors.ts';
 	import type { SchemaEntitySummary } from '#lib/api/generated/catalog.ts';
 	import { entityHref } from '#lib/catalog/kinds.ts';
-	import { forgetRow, markSeen, readRow, recentlySeen } from '#lib/catalog/row.ts';
+	import { forgetRow, localNeighbours, markSeen, readRow, recentlySeen } from '#lib/catalog/row.ts';
 	import { neighbours, searchPage } from '#lib/catalog/search.ts';
 	import { browserApi, liveQuery } from '#lib/social/card-live.svelte.ts';
 
@@ -14,7 +14,16 @@
 	//
 	// Холст приходит сюда снипетом: стрелки стоят по его сторонам, в полях страницы, и не лежат
 	// на живописи. Кнопка поверх лица — последнее, что нужно сайту о картинах.
-	let { slug, children }: { slug: string; children: import('svelte').Snippet } = $props();
+	let {
+		slug,
+		similar: baked,
+		children
+	}: {
+		slug: string;
+		/** Похожие из статики страницы; нет — спрашиваем в браузере. */
+		similar?: SchemaEntitySummary[];
+		children: import('svelte').Snippet;
+	} = $props();
 
 	const SIMILAR = 12;
 
@@ -27,6 +36,9 @@
 		async (slug) => {
 			const row = readRow();
 			if (!row) return null;
+			// Внутри показанного списка соседи известны и так — запрос только на его краях.
+			const local = localNeighbours(row, slug);
+			if (local) return local;
 			const found = await neighbours(browserApi(), slug, row.filters, {
 				kind: row.kind,
 				sort: row.sort
@@ -41,9 +53,10 @@
 	/** Ряд ответил и соседа в нём нет — дальше ведут похожие, а за ними случайная. */
 	const beyondRow = $derived(!!around.current && !next);
 
-	const similar = liveQuery(
-		() => slug,
+	const fetched = liveQuery(
+		() => (baked === undefined ? slug : null),
 		async (slug) => {
+			if (!slug) return null;
 			const found = await unwrap(
 				browserApi().catalog.GET('/api/v1/catalog/entities/{slug}/similar', {
 					params: { path: { slug }, query: { limit: SIMILAR } }
@@ -52,10 +65,13 @@
 			return found.items.filter((item) => item.kind === 'painting');
 		}
 	);
+	const similar = $derived(
+		baked ? baked.filter((item) => item.kind === 'painting') : fetched.current?.data
+	);
 	// Не первая похожая, а случайная из подбора и мимо недавно показанных: иначе две картины
 	// начинают указывать друг на друга и листание ходит по кругу.
 	const nextSimilar = $derived.by(() => {
-		const pool = similar.current?.data ?? [];
+		const pool = similar ?? [];
 		const seen = new Set(recentlySeen());
 		const fresh = pool.filter((item) => !seen.has(item.slug));
 		const choose = fresh.length ? fresh : pool;
@@ -64,7 +80,7 @@
 
 	// Подбор пришёл пустым — берём случайную картину каталога (sort=random на стороне бэкенда).
 	const random = liveQuery(
-		() => (beyondRow && similar.current && !nextSimilar ? slug : null),
+		() => (beyondRow && similar && !nextSimilar ? slug : null),
 		async (slug): Promise<SchemaEntitySummary | null> => {
 			if (!slug) return null;
 			const found = await searchPage(

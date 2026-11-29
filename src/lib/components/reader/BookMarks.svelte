@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, session } from '#lib/auth/session.svelte.ts';
+	import { me } from '#lib/social/me.svelte.ts';
 	import {
 		colorHex,
 		inBookOrder,
@@ -15,8 +16,11 @@
 	const SHOWN = 5;
 	let items = $state<Annotation[]>([]);
 
+	// Пометок по снимку «моего» нет — не спрашиваем (блока всё равно бы не было).
+	const has = $derived(session.status === 'authed' && !!me.entity(slug).annotations);
+
 	$effect(() => {
-		if (session.status !== 'authed') {
+		if (!has) {
 			items = [];
 			return;
 		}

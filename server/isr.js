@@ -18,7 +18,7 @@ const gz = promisify(gzip);
  * не попадут `..` и `%2e`. Те же адреса — в location статики deploy/nginx.conf.
  */
 export const STATIC_PAGE =
-	/^(\/people|\/awards|\/collections|\/(?:films|series|books|games|paintings)|\/collections\/(?![0-9a-f]{8}-[0-9a-f]{4}-)[a-z0-9]+(?:-[a-z0-9]+)*(?:\/similar)?|\/(?:films|series|books|games|paintings|studios|people|tags)\/[a-z0-9]+(?:-[a-z0-9]+)*|\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/\d{4})?)(\/__data\.json)?$/;
+	/^(\/people|\/awards|\/tags|\/genres|\/collections|\/(?:films|series|books|games|paintings)|\/collections\/(?![0-9a-f]{8}-[0-9a-f]{4}-)[a-z0-9]+(?:-[a-z0-9]+)*(?:\/similar)?|\/(?:films|series|books|games|paintings|studios|people|tags)\/[a-z0-9]+(?:-[a-z0-9]+)*|\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/\d{4})?)(\/__data\.json)?$/;
 
 /** Главная: адрес без слага, поэтому её данные лежат в /__data.json, а не в //__data.json. */
 export const HOME = /^\/(__data\.json)?$/;
@@ -361,7 +361,12 @@ export function createIsr({ server, root, origin, backend }) {
 	async function tagPaths() {
 		/** @type {{ slug: string, entities_count: number }[]} */
 		const tags = await getJson('/api/v1/catalog/tags');
-		return tags.filter((t) => t.entities_count > 0).map((t) => `/tags/${t.slug}`);
+		// Сами справочники /tags и /genres — тоже статика той же группы.
+		return [
+			'/tags',
+			'/genres',
+			...tags.filter((t) => t.entities_count > 0).map((t) => `/tags/${t.slug}`)
+		];
 	}
 
 	/** Адреса всех карточек каталога (offset-страницы API по 100). */

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SchemaEntitySummary } from '#lib/api/generated/catalog.ts';
 	import type { Ratings } from '#lib/catalog/load.ts';
-	import type { Row } from '#lib/catalog/row.ts';
+	import { withItems, type Row } from '#lib/catalog/row.ts';
 	import ArtWall from './ArtWall.svelte';
 	import EntityCard from './EntityCard.svelte';
 
@@ -24,6 +24,9 @@
 		/** Оценки по slug (ratingsFor). */
 		ratings?: Ratings;
 	} = $props();
+
+	/** Ряд вместе с показанными работами: карточка листает их без запроса соседей. */
+	const listed = $derived(withItems(row, entities));
 </script>
 
 {#snippet tile(entity: SchemaEntitySummary)}
@@ -31,7 +34,7 @@
 		{entity}
 		{showKind}
 		{wall}
-		{row}
+		row={listed}
 		caption={caption?.(entity)}
 		rating={ratings[entity.slug]}
 	/>

@@ -2626,6 +2626,8 @@ export interface components {
 		};
 		/** @description Моё о произведении. Пустые поля не отдаются. */
 		EntityState: {
+			/** @description Есть свои пометки в книге (закладки, выделения): нет — страница книги их не спрашивает. */
+			annotations?: boolean;
 			liked?: boolean;
 			/** @description `later` / `done`. */
 			mark?: string | null;

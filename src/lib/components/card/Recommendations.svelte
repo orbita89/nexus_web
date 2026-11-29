@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { SchemaEntitySummary } from '#lib/api/generated/catalog.ts';
 	import { unwrap } from '#lib/api/errors.ts';
 	import { browserApi, liveQuery } from '#lib/social/card-live.svelte.ts';
 	import { Near } from '#lib/utils/near.svelte.ts';
@@ -7,7 +8,7 @@
 	// «Рекомендации» под «О фильме» — подбор делает бэкенд: GET /catalog/entities/{slug}/similar →
 	// Page<EntitySummary>, без токена. Только в браузере: в статике подборка устарела бы. Пока
 	// грузится — скелетон постеров; пустая подборка или ошибка — раздела нет.
-	let { slug }: { slug: string } = $props();
+	let { slug, items: baked }: { slug: string; items?: SchemaEntitySummary[] } = $props();
 
 	const LIMIT = 12;
 	/** Блок внизу страницы: грузим, когда до него долистали (скелетон до того — на месте). */
@@ -16,7 +17,7 @@
 	const PLACES = 6;
 
 	const recommended = liveQuery(
-		() => (near.ready ? slug : null),
+		() => (baked === undefined && near.ready ? slug : null),
 		async (slug) =>
 			!slug
 				? null
@@ -28,10 +29,11 @@
 						)
 					).items
 	);
-	const items = $derived(recommended.current?.data ?? []);
+	const items = $derived(baked ?? recommended.current?.data ?? []);
 	// До экрана запроса нет, но место под блок держим: иначе он спрятался бы как пустой.
 	const loading = $derived(
-		!near.ready || !recommended.current || recommended.current.data === null
+		baked === undefined &&
+			(!near.ready || !recommended.current || recommended.current.data === null)
 	);
 </script>
 

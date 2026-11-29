@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { forgetRow, markSeen, readRow, recentlySeen, rememberRow, type Row } from './row';
+import {
+	forgetRow,
+	localNeighbours,
+	markSeen,
+	readRow,
+	recentlySeen,
+	rememberRow,
+	type Row
+} from './row';
 
 // sessionStorage в node-окружении нет — подменяем простейшим хранилищем в памяти.
 const data = new Map<string, string>();
@@ -48,5 +56,23 @@ describe('недавно показанные', () => {
 		expect(recentlySeen()).toEqual([]);
 		data.set('nexus:seen', JSON.stringify(['a', 7, 'b']));
 		expect(recentlySeen()).toEqual(['a', 'b']);
+	});
+});
+
+describe('localNeighbours', () => {
+	const items = ['a', 'b', 'c'].map((slug) => ({ kind: 'painting' as const, slug }));
+
+	it('соседи внутри показанного списка — без запроса', () => {
+		expect(localNeighbours({ filters: {}, items }, 'b')).toEqual({
+			prev: items[0],
+			next: items[2]
+		});
+	});
+
+	it('края и чужая работа — null (спросить бэкенд)', () => {
+		expect(localNeighbours({ filters: {}, items }, 'a')).toBeNull();
+		expect(localNeighbours({ filters: {}, items }, 'c')).toBeNull();
+		expect(localNeighbours({ filters: {}, items }, 'x')).toBeNull();
+		expect(localNeighbours({ filters: {} }, 'b')).toBeNull();
 	});
 });

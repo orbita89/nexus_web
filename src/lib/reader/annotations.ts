@@ -1,5 +1,6 @@
 // Закладки и выделения в читалке: личные, по API (/books/{slug}/annotations, /annotations/{id},
 // /users/me/annotations). Страница книги статическая — всё это грузится в браузере после входа.
+import { me } from '#lib/social/me.svelte.ts';
 import type { Api } from '#lib/api/client.ts';
 import { unwrap } from '#lib/api/errors.ts';
 import type {
@@ -43,13 +44,17 @@ export interface NewAnnotation {
 	fraction?: number | null;
 }
 
+/** Создать пометку; в снимке «моего» у книги отмечаем, что пометки есть (страница книги покажет их). */
 export const create = (api: Api, slug: string, body: NewAnnotation) =>
 	unwrap(
 		api.social.POST('/api/v1/social/books/{slug}/annotations', {
 			params: { path: { slug } },
 			body
 		})
-	);
+	).then((created) => {
+		me.patchEntity(slug, { annotations: true });
+		return created;
+	});
 
 /** note: undefined — не менять, null или '' — убрать. */
 export const update = (api: Api, id: string, body: { color?: number; note?: string | null }) =>

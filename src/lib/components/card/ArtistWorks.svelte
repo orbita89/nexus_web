@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { unwrap } from '#lib/api/errors.ts';
+	import type { SchemaEntitySummary } from '#lib/api/generated/catalog.ts';
 	import { browserApi, liveQuery } from '#lib/social/card-live.svelte.ts';
 	import { Near } from '#lib/utils/near.svelte.ts';
 	import PosterStrip from '#lib/components/catalog/PosterStrip.svelte';
@@ -13,7 +14,8 @@
 		slug,
 		artist,
 		role = 'artist',
-		kind
+		kind,
+		works
 	}: {
 		/** Текущая работа: её саму в ленте не показываем. */
 		slug: string;
@@ -23,6 +25,8 @@
 		role?: 'artist' | 'author';
 		/** Сузить выдачу до типа (у книги — `book`); без него — все работы автора. */
 		kind?: 'book';
+		/** Готовый список из статики страницы (+page.server.ts): тогда своего запроса нет. */
+		works?: SchemaEntitySummary[];
 	} = $props();
 
 	const isBook = $derived(role === 'author');
@@ -35,8 +39,9 @@
 	/** Мест в скелетоне загрузки. */
 	const PLACES = 6;
 
-	const works = liveQuery(
-		() => (near.ready ? ([artist.slug, role, kind] as const) : null),
+	const fetched = liveQuery(
+		// Список уже пришёл со страницы — не спрашиваем; иначе — когда блок почти на экране.
+		() => (works === undefined && near.ready ? ([artist.slug, role, kind] as const) : null),
 		async (key) =>
 			!key
 				? null
@@ -56,9 +61,13 @@
 						)
 					).items
 	);
-	const items = $derived((works.current?.data ?? []).filter((item) => item.slug !== slug));
+	const items = $derived(
+		(works ?? fetched.current?.data ?? []).filter((item) => item.slug !== slug)
+	);
 	// До экрана запроса нет, но место под блок держим: иначе он спрятался бы как пустой.
-	const loading = $derived(!near.ready || !works.current || works.current.data === null);
+	const loading = $derived(
+		works === undefined && (!near.ready || !fetched.current || fetched.current.data === null)
+	);
 </script>
 
 {#if loading || items.length}

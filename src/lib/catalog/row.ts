@@ -17,6 +17,35 @@ export interface Row {
 	filters: CatalogFilters;
 	kind?: SchemaEntityKind;
 	sort?: SchemaSearchSort;
+	/**
+	 * Работы, уже показанные в списке, по порядку. Сосед внутри них известен без запроса;
+	 * спрашиваем бэкенд только на краю (список мог догружаться дальше).
+	 */
+	items?: RowItem[];
+}
+
+/** Работа ряда: ровно то, из чего собирается адрес карточки. */
+export interface RowItem {
+	kind: SchemaEntityKind;
+	slug: string;
+}
+
+/** Больше не храним: ряд листают на несколько шагов, а не на тысячи. */
+const MAX_ITEMS = 300;
+
+/** Ряд списка с его работами (для EntityCard): только kind и slug, не больше MAX_ITEMS. */
+export function withItems(row: Row | undefined, items: RowItem[]): Row | undefined {
+	return (
+		row && { ...row, items: items.slice(0, MAX_ITEMS).map(({ kind, slug }) => ({ kind, slug })) }
+	);
+}
+
+/** Соседи из сохранённого списка; работа на краю или её нет в списке — null (нужен запрос). */
+export function localNeighbours(row: Row, slug: string): { prev: RowItem; next: RowItem } | null {
+	const items = row.items ?? [];
+	const at = items.findIndex((item) => item.slug === slug);
+	if (at <= 0 || at >= items.length - 1) return null;
+	return { prev: items[at - 1], next: items[at + 1] };
 }
 
 function isRow(value: unknown): value is Row {

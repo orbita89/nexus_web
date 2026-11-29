@@ -6,4 +6,9 @@
 	let { data }: PageProps = $props();
 </script>
 
-<EntityPage entity={data.entity} seasons={data.seasons} />
+<EntityPage
+	entity={data.entity}
+	seasons={data.seasons}
+	authorWorks={data.authorWorks}
+	similar={data.similar}
+/>

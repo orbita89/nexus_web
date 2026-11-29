@@ -72,8 +72,52 @@ export const load: PageServerLoad = async ({ fetch, url, params }) => {
 					.catch(() => [])
 			: [];
 
-	return { entity: forPage(entity), seasons };
+	// «Ещё книги автора» и «Другие работы художника» — тоже в статику: у книг и картин (особенно
+	// у умерших авторов) список почти не меняется, и спрашивать его на каждый показ незачем.
+	// Обновляется вместе с карточкой (правка, пересборка статики). Ошибка — пусто, без ленты.
+	const authorRole =
+		entity.kind === 'book' ? 'author' : entity.kind === 'painting' ? 'artist' : null;
+	const author = authorRole ? entity.credits.find((c) => c.role === authorRole) : undefined;
+	const authorWorks =
+		author && authorRole
+			? await unwrap(
+					api.catalog.GET('/api/v1/catalog/search', {
+						params: {
+							query: {
+								person: author.person.slug,
+								role: authorRole,
+								sort: 'rating',
+								limit: AUTHOR_WORKS,
+								...(entity.kind === 'book' ? { kind: ['book' as const] } : {})
+							}
+						}
+					})
+				)
+					.then((page) => page.items.filter((item) => item.slug !== entity.slug))
+					.catch(() => [])
+			: [];
+
+	// Похожие картины — тоже в статику: по ним листают стрелкой «›», когда ряд кончился, и они же
+	// идут лентой «Рекомендации». Подбор по холсту меняется редко; обновится с карточкой.
+	const similar =
+		entity.kind === 'painting'
+			? await unwrap(
+					api.catalog.GET('/api/v1/catalog/entities/{slug}/similar', {
+						params: { path: { slug: entity.slug }, query: { limit: SIMILAR } }
+					})
+				)
+					.then((page) => page.items)
+					.catch(() => [])
+			: undefined;
+
+	return { entity: forPage(entity), seasons, authorWorks, similar };
 };
+
+/** Похожих картин в статике (как Recommendations и ArtNav). */
+const SIMILAR = 12;
+
+/** Работ автора в ленте (как ArtistWorks). */
+const AUTHOR_WORKS = 12;
 
 /** Поля metadata, которые страница не показывает: служебные источники и сырьё для поиска. */
 const HIDDEN_META = ['libgen', 'keywords'] as const;

@@ -50,6 +50,7 @@
 	import { analysisOf, canvasOf, type ViewerFocus } from '#lib/catalog/paintings.ts';
 	import type {
 		SchemaEntityDetail,
+		SchemaEntitySummary,
 		SchemaEpisode,
 		SchemaSeasonSummary
 	} from '#lib/api/generated/catalog.ts';
@@ -73,12 +74,18 @@
 	let {
 		entity,
 		seasons = [],
+		authorWorks,
+		similar,
 		episodes = [],
 		/** Сериал открытого сезона: адреса таблеток и ссылка над названием. */
 		series = null
 	}: {
 		entity: SchemaEntityDetail;
 		seasons?: SchemaSeasonSummary[];
+		/** Работы автора книги или художника картины — из статики страницы (+page.server.ts). */
+		authorWorks?: SchemaEntitySummary[];
+		/** Похожие картины — из статики страницы; нет (не картина) — грузятся в браузере. */
+		similar?: SchemaEntitySummary[];
 		episodes?: SchemaEpisode[];
 		series?: { slug: string; title: string } | null;
 	} = $props();
@@ -260,7 +267,7 @@
 	<!-- Свой слой поверх разделов ниже (панель «Оценить» выпадает на них), но под шапкой сайта
 	     (z-20): у CardHero transform, без z-index его перекрывали бы вкладки «О фильме». -->
 	<div bind:this={heroElement} class="relative z-15">
-		<Hero {entity} {trailers} parent={seriesParent} {canvas} bind:openCrop>
+		<Hero {entity} {trailers} {similar} parent={seriesParent} {canvas} bind:openCrop>
 			{#snippet marks()}
 				<!-- Реакции — отдельной строкой под кнопками, на всю ширину: их ставят в одно нажатие,
 				     и читают их все, включая гостей. -->
@@ -383,13 +390,19 @@
 	<!-- У картины вместо общих рекомендаций — работы того же художника: с холста уходят в
 	     соседний зал того же автора, а не к «похожей картине вообще». -->
 	{#if artist}
-		<ArtistWorks slug={entity.slug} {artist} />
+		<ArtistWorks slug={entity.slug} {artist} works={authorWorks} />
 	{:else}
 		<!-- У книги «Ещё книги автора» — рядом с рекомендациями, а не вместо них. -->
 		{#if bookAuthor}
-			<ArtistWorks slug={entity.slug} artist={bookAuthor} role="author" kind="book" />
+			<ArtistWorks
+				slug={entity.slug}
+				artist={bookAuthor}
+				role="author"
+				kind="book"
+				works={authorWorks}
+			/>
 		{/if}
-		<Recommendations slug={entity.slug} />
+		<Recommendations slug={entity.slug} items={similar} />
 	{/if}
 
 	<!-- Ленивая зона: в статический HTML входят только заголовки и заглушки. Блок монтируется,
