@@ -1,10 +1,11 @@
 <script lang="ts">
+	import AskAiButton from '#lib/components/tutor/AskAiButton.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { guestApi } from '#lib/auth/session.svelte.ts';
 	import { countryName, count } from '#lib/catalog/labels.ts';
-	import { ratingsFor, settle } from '#lib/catalog/load.ts';
+	import { ratingsOf, settle } from '#lib/catalog/load.ts';
 	import { DEFAULT_SORT, LIST_SORTS, readListSort } from '#lib/catalog/sort.ts';
 	import { countryFlag, homepageLabel, studioFilms, studioHref } from '#lib/catalog/studios.ts';
 	import { filterUrl } from '#lib/catalog/url.ts';
@@ -49,10 +50,8 @@
 	const error = $derived(!loading && answer?.sort === sort ? (answer.list?.error ?? null) : null);
 	/** Выдача на экране: пока грузится другой порядок — прежняя, приглушённая. */
 	const first = $derived(sort === DEFAULT_SORT ? data.films : (answer?.list?.data ?? data.films));
-	const ratings = liveQuery(
-		() => first,
-		(list) => ratingsFor(guestApi, list.items)
-	);
+	// Оценки — в строках выдачи поиска (nexus_rating), отдельного запроса нет.
+	const ratings = $derived(ratingsOf(first.items));
 
 	const more = (offset: number, limit?: number) =>
 		studioFilms(guestApi, studio.slug, sort, offset, limit);
@@ -80,6 +79,9 @@
 		<p class="mt-1 text-sm text-base-content/50">
 			{count(studio.entities_count, ['фильм', 'фильма', 'фильмов'])} в каталоге
 		</p>
+		<div class="mt-4 flex flex-wrap items-center gap-2">
+			<AskAiButton slug={studio.slug} title={studio.name} target="studio" />
+		</div>
 
 		{#if studio.origin_country || studio.headquarters || homepage || studio.parent}
 			<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
@@ -163,7 +165,7 @@
 		{#if error}
 			<LoadError message={error} onretry={sorted.retry} />
 		{:else if first.items.length}
-			<ResultsFeed {first} {more} ratings={ratings.current?.data ?? {}} showKind />
+			<ResultsFeed {first} {more} {ratings} showKind />
 		{:else if sort === DEFAULT_SORT}
 			<EmptyState title="Фильмов пока нет">У этой студии в каталоге пока нет фильмов.</EmptyState>
 		{:else}

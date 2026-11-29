@@ -4,7 +4,7 @@
 	import { errorMessage } from '#lib/api/errors.ts';
 	import type { SchemaArchiveDoc, SchemaEntitySummary } from '#lib/api/generated/catalog.ts';
 	import { guestApi } from '#lib/auth/session.svelte.ts';
-	import { ratingsFor, type Ratings } from '#lib/catalog/load.ts';
+	import { ratingsOf, type Ratings } from '#lib/catalog/load.ts';
 	import { archivePage as fetchArchive, SEARCH_MAX_LIMIT } from '#lib/catalog/search.ts';
 	import { keepShown, shown as shownFeed } from '#lib/catalog/shown.ts';
 	import type { Row } from '#lib/catalog/row.ts';
@@ -155,7 +155,7 @@
 			site = [...site, ...next.items];
 			siteNext += next.items.length;
 			siteDone = !next.items.length || siteNext >= next.total;
-			moreRatings = { ...moreRatings, ...(await ratingsFor(guestApi, next.items)) };
+			moreRatings = { ...moreRatings, ...ratingsOf(next.items) };
 			// Запоминаем показанное: вернувшись с карточки, покажем то же самое без запросов.
 			keepShown(key, {
 				items: site,

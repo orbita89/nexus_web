@@ -12,11 +12,49 @@
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
 	import ResultsFeed from '#lib/components/catalog/ResultsFeed.svelte';
 	import Seo from '#lib/components/catalog/Seo.svelte';
+	import { loadSection, type SectionData } from '#lib/catalog/section.ts';
+	import { liveQuery } from '#lib/social/card-live.svelte.ts';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	// Раздел каталога: панель фильтров (CatalogFilters), порядок и одна выдача (ResultsFeed): фильмы
 	// сайта, за ними — из архива; «Показать ещё» дописывает карточки.
-	let { data }: PageProps = $props();
+	let { data: page0 }: PageProps = $props();
+
+	// Вид без фильтров — статика (+page.server.ts). Адрес с параметрами (фильтр, порядок, поиск,
+	// «показано больше» при возврате с карточки) читаем только в браузере — nginx отдаёт файл без
+	// учёта query — и грузим выдачу сами: из Tantivy, оценки — в её строках.
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
+	/** Адрес выдачи в браузере; `null` — вид без параметров (статика). */
+	const wanted = $derived(mounted && page.url.search ? page.url.href : null);
+	const asked = liveQuery(
+		() => wanted,
+		async (href) =>
+			href
+				? {
+						href,
+						// Теги и размер архива — со статики: при фильтре грузится только выдача.
+						data: await loadSection(fetch, new URL(href), page0.kind.slug, {
+							tags: page0.tags,
+							archiveSize: page0.archiveSize
+						})
+					}
+				: null
+	);
+	const answer = $derived.by((): SectionData | null => {
+		const got = asked.current?.data;
+		return got && got.href === wanted ? got.data : null;
+	});
+	/** Последняя загруженная выдача: пока грузится новая, на экране остаётся прежняя. */
+	let shownData = $state<SectionData | null>(null);
+	$effect(() => {
+		if (answer) shownData = answer;
+		else if (!wanted) shownData = null;
+	});
+	const data = $derived(
+		!wanted ? page0 : (answer ?? (shownData?.kind.slug === page0.kind.slug ? shownData : page0))
+	);
 
 	const filtered = $derived(hasFilters(data.filters));
 	const tagName = $derived(data.tags.find((t) => t.slug === data.filters.tag)?.name);
@@ -24,7 +62,9 @@
 		[data.kind.title, tagName, yearLabel(data.filters)].filter(Boolean).join(' · ')
 	);
 	/** Идёт переход внутри раздела (новый фильтр, порядок, страница) — выдача в загрузке. */
-	const loading = $derived(navigating.to?.url.pathname === page.url.pathname);
+	const loading = $derived(
+		navigating.to?.url.pathname === page.url.pathname || (!!wanted && !answer)
+	);
 	const total = $derived(data.list.data?.total ?? 0);
 	/** Архив (archive=1, только у фильмов) — только по названию: он в Tantivy, без фильтров. */
 	const archiveOn = $derived(data.kind.kind === 'movie' && readArchive(page.url));

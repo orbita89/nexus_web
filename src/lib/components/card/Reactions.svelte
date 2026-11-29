@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { errorMessage, unwrap } from '#lib/api/errors.ts';
-	import { api, guestApi, session } from '#lib/auth/session.svelte.ts';
+	import { api, session } from '#lib/auth/session.svelte.ts';
+	import { me } from '#lib/social/me.svelte.ts';
 	import {
 		applyReaction,
 		EMOJI_PALETTE,
@@ -10,53 +11,49 @@
 	} from '#lib/social/reactions.ts';
 
 	// Реакции как в чате: что уже поставили — видно всем, со счётчиками; «+» открывает палитру и
-	// добавляет свою. Своих может быть несколько, повторное нажатие снимает. Числа приходят одним
-	// запросом (у вошедшего с «моя»), нажатие меняет их сразу, ошибка — откат и сообщение.
+	// добавляет свою. Своих может быть несколько, повторное нажатие снимает.
+	//
+	// Своего запроса нет: числа — из сводки карточки (GET …/rating, reaction_items), свои — из
+	// снимка «моего» (me.svelte.ts). Нажатие меняет строку и снимок сразу, ошибка — откат.
 	let {
 		slug,
 		released = true,
-		version = 0
+		counts
 	}: {
 		slug: string;
 		released?: boolean;
-		/** Меняется при событии entity.reacted — строку перечитываем. */
-		version?: number;
+		/** reaction_items сводки; пока она грузится — undefined. */
+		counts?: { emoji: string; count: number }[];
 	} = $props();
 
-	let items = $state<ReactionItem[]>([]);
+	/** Строка после своих нажатий на этой странице; до них — из сводки. */
+	let local = $state<ReactionItem[] | null>(null);
 	let busy = $state('');
 	let error = $state('');
 	let open = $state(false);
 	let box = $state<HTMLDivElement>();
 
+	$effect(() => {
+		void slug;
+		void counts;
+		local = null;
+		error = '';
+	});
+
+	const mine = $derived(session.status === 'authed' ? (me.entity(slug).reactions ?? []) : []);
+	const items = $derived<ReactionItem[]>(
+		local ?? (counts ?? []).map((r) => ({ ...r, mine: mine.includes(r.emoji) }))
+	);
 	const shown = $derived(items.slice(0, SHOWN_REACTIONS));
 	const rest = $derived(Math.max(0, items.length - SHOWN_REACTIONS));
-	const canReact = $derived(released && session.status === 'authed');
-
-	// Список публичный: гостю тоже видно, кто чем ответил. С токеном в нём есть «моя».
-	$effect(() => {
-		const current = slug;
-		void version;
-		void session.status;
-		let stale = false;
-		unwrap(
-			(session.status === 'authed' ? api : guestApi).social.GET(
-				'/api/v1/social/entities/{slug}/reactions',
-				{ params: { path: { slug: current } } }
-			)
-		)
-			.then((r) => !stale && (items = r.items))
-			.catch(() => {});
-		return () => {
-			stale = true;
-		};
-	});
+	const canReact = $derived(released && session.status === 'authed' && me.ready);
 
 	async function toggle(emoji: string) {
 		if (busy || !canReact) return;
 		const on = !isMine(items, emoji);
-		const before = items;
-		items = applyReaction(items, emoji, on);
+		const before = { local, mine };
+		local = applyReaction(items, emoji, on);
+		me.patchEntity(slug, { reactions: on ? [...mine, emoji] : mine.filter((e) => e !== emoji) });
 		busy = emoji;
 		error = '';
 		const params = { path: { slug } };
@@ -70,7 +67,8 @@
 						})
 			);
 		} catch (e) {
-			items = before;
+			local = before.local;
+			me.patchEntity(slug, { reactions: before.mine });
 			error = errorMessage(e);
 		} finally {
 			busy = '';
@@ -94,7 +92,7 @@
 
 <div class="flex max-w-full min-w-0 items-center gap-2 max-md:w-full md:flex-wrap" bind:this={box}>
 	<div
-		class="flex min-w-0 flex-wrap gap-0.5 max-md:shrink max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:flex-wrap"
+		class="flex min-w-0 flex-wrap gap-0.5 max-md:shrink max-md:[scrollbar-width:none] max-md:flex-nowrap max-md:overflow-x-auto md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden"
 		role="group"
 		aria-label="Реакции"
 	>

@@ -7,6 +7,8 @@ import type {
 	SchemaAiThreadDetail,
 	SchemaUserAiProvider
 } from '#lib/api/generated/catalog.ts';
+import { entityHref } from '#lib/catalog/kinds.ts';
+import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 import { SseParser } from './sse.ts';
 
 export type AiThread = SchemaAiThread;
@@ -14,39 +16,60 @@ export type AiThreadDetail = SchemaAiThreadDetail;
 export type AiMessage = AiThreadDetail['messages'][number];
 export type UserAiProvider = SchemaUserAiProvider;
 
-/** Что обсуждаем: книгу или человека каталога. */
-export type TutorTarget = 'book' | 'person';
+/**
+ * Что обсуждаем: книгу (старый путь, с читалкой), произведение любого вида, человека, тег или
+ * жанр, студию.
+ */
+export type TutorTarget = 'book' | 'entity' | 'person' | 'tag' | 'studio';
 
 export const listThreads = (api: Api, target: TutorTarget, slug: string) => {
 	const params = { path: { slug } };
+	const c = api.catalog;
 	return unwrap(
 		target === 'person'
-			? api.catalog.GET('/api/v1/catalog/people/{slug}/tutor', { params })
-			: api.catalog.GET('/api/v1/catalog/books/{slug}/tutor', { params })
+			? c.GET('/api/v1/catalog/people/{slug}/tutor', { params })
+			: target === 'tag'
+				? c.GET('/api/v1/catalog/tags/{slug}/tutor', { params })
+				: target === 'studio'
+					? c.GET('/api/v1/catalog/studios/{slug}/tutor', { params })
+					: target === 'entity'
+						? c.GET('/api/v1/catalog/entities/{slug}/tutor', { params })
+						: c.GET('/api/v1/catalog/books/{slug}/tutor', { params })
 	);
 };
 
 export const createThread = (api: Api, target: TutorTarget, slug: string) => {
 	const params = { path: { slug } };
+	const c = api.catalog;
 	return unwrap(
 		target === 'person'
-			? api.catalog.POST('/api/v1/catalog/people/{slug}/tutor', { params, body: {} })
-			: api.catalog.POST('/api/v1/catalog/books/{slug}/tutor', { params, body: {} })
+			? c.POST('/api/v1/catalog/people/{slug}/tutor', { params, body: {} })
+			: target === 'tag'
+				? c.POST('/api/v1/catalog/tags/{slug}/tutor', { params, body: {} })
+				: target === 'studio'
+					? c.POST('/api/v1/catalog/studios/{slug}/tutor', { params, body: {} })
+					: target === 'entity'
+						? c.POST('/api/v1/catalog/entities/{slug}/tutor', { params, body: {} })
+						: c.POST('/api/v1/catalog/books/{slug}/tutor', { params, body: {} })
 	);
 };
 
-/** Цель обсуждения из ответа API: книга или человек — ссылка и подпись. */
+/** Цель обсуждения из ответа API: ссылка и подпись (заполнено одно из полей). */
 export function threadTarget(t: {
-	entity?: { slug: string; title: string } | null;
+	entity?: { slug: string; title: string; kind: string } | null;
 	person?: { slug: string; full_name: string } | null;
+	tag?: { slug: string; name: string } | null;
+	studio?: { slug: string; name: string } | null;
 }): { target: TutorTarget; slug: string; title: string; href: string } | null {
-	if (t.entity)
+	if (t.entity) {
+		const book = t.entity.kind === 'book';
 		return {
-			target: 'book',
+			target: book ? 'book' : 'entity',
 			slug: t.entity.slug,
 			title: t.entity.title,
-			href: `/books/${t.entity.slug}`
+			href: entityHref({ kind: t.entity.kind as SchemaEntityKind, slug: t.entity.slug })
 		};
+	}
 	if (t.person)
 		return {
 			target: 'person',
@@ -54,8 +77,21 @@ export function threadTarget(t: {
 			title: t.person.full_name,
 			href: `/people/${t.person.slug}`
 		};
+	if (t.tag)
+		return { target: 'tag', slug: t.tag.slug, title: t.tag.name, href: `/tags/${t.tag.slug}` };
+	if (t.studio)
+		return {
+			target: 'studio',
+			slug: t.studio.slug,
+			title: t.studio.name,
+			href: `/studios/${t.studio.slug}`
+		};
 	return null;
 }
+
+/** Подпись цели: книги и произведения — в кавычках, остальное — как есть. */
+export const targetLabel = (target: TutorTarget, title: string) =>
+	target === 'book' || target === 'entity' ? `«${title}»` : title;
 
 export const getThread = (api: Api, id: string) =>
 	unwrap(api.catalog.GET('/api/v1/catalog/tutor/{id}', { params: { path: { id } } }));

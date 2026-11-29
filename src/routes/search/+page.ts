@@ -3,7 +3,7 @@ import { ApiError, errorMessage, unwrap } from '#lib/api/errors.ts';
 import type { SchemaPersonHit } from '#lib/api/generated/catalog.ts';
 import { hasFilters, readFilters } from '#lib/catalog/filters.ts';
 import { kindsBySlugs } from '#lib/catalog/kinds.ts';
-import { ratingsFor, settle, type Ratings } from '#lib/catalog/load.ts';
+import { ratingsOf, settle, type Ratings } from '#lib/catalog/load.ts';
 import { personName, searchPage } from '#lib/catalog/search.ts';
 import { shown, shownUrl } from '#lib/catalog/shown.ts';
 import { PAGE_SIZE, feedKey, readOffset, readText, shownSize } from '#lib/catalog/url.ts';
@@ -86,6 +86,6 @@ export const load: PageLoad = async ({ fetch, url }) => {
 	return {
 		...base,
 		result: found.page,
-		ratings: ready ? ready.ratings : await ratingsFor(api, found.page.items)
+		ratings: ready ? ready.ratings : ratingsOf(found.page.items)
 	};
 };

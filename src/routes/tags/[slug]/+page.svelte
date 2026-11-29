@@ -4,7 +4,7 @@
 	import { guestApi } from '#lib/auth/session.svelte.ts';
 	import { kindsBySlugs } from '#lib/catalog/kinds.ts';
 	import { count } from '#lib/catalog/labels.ts';
-	import { ratingsFor, settle } from '#lib/catalog/load.ts';
+	import { ratingsOf, settle } from '#lib/catalog/load.ts';
 	import { tagList } from '#lib/catalog/tag-page.ts';
 	import { readText } from '#lib/catalog/url.ts';
 	import { liveQuery } from '#lib/social/card-live.svelte.ts';
@@ -16,6 +16,7 @@
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
 	import Seo from '#lib/components/catalog/Seo.svelte';
 	import ChatButton from '#lib/components/chat/ChatButton.svelte';
+	import AskAiButton from '#lib/components/tutor/AskAiButton.svelte';
 	import WatchButton from '#lib/components/social/WatchButton.svelte';
 	import { Watch } from '#lib/social/watch.svelte.ts';
 	import type { PageProps } from './$types';
@@ -46,11 +47,8 @@
 	const list = $derived(isDefault ? { data: data.list, error: null } : answer?.list);
 	/** Ровно один раздел — только тогда он попадает в заголовок и убирается из карточек. */
 	const kind = $derived(kinds.length === 1 ? kinds[0] : undefined);
-	const ratingsQuery = liveQuery(
-		() => list?.data?.items ?? [],
-		(items) => ratingsFor(guestApi, items)
-	);
-	const ratings = $derived(ratingsQuery.current?.data ?? {});
+	// Оценки — в строках выдачи поиска (nexus_rating), отдельного запроса нет.
+	const ratings = $derived(ratingsOf(list?.data?.items ?? []));
 
 	const watch = new Watch(
 		() => data.tag.slug,
@@ -93,6 +91,7 @@
 				image: null
 			}}
 		/>
+		<AskAiButton slug={data.tag.slug} title={data.tag.name} target="tag" />
 	</div>
 </header>
 

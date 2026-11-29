@@ -18,7 +18,8 @@
 	const entity = $derived(data.entity);
 	const year = $derived(yearOf(entity.release_date));
 	const name = $derived(`${entity.title}${year ? ` (${year})` : ''}`);
-	provideMyVotes(() => entity.slug);
+	// Вся страница — лента рецензий: свои голоса нужны сразу.
+	provideMyVotes(() => entity.slug).want();
 </script>
 
 <Seo

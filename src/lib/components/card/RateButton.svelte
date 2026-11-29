@@ -30,6 +30,11 @@
 		open = false;
 	}
 
+	// Открыли панель — понадобится сама рецензия («Написать» или «Изменить рецензию»).
+	$effect(() => {
+		if (open) my.want();
+	});
+
 	async function rate(n: number | null) {
 		if (await my.rate(n)) close();
 	}
@@ -89,7 +94,7 @@
 	</div>
 {:else if session.status === 'guest'}
 	<a href={loginUrl(page.url)} class={PRIMARY}>{@render star(false)} Оценить</a>
-{:else if session.status === 'loading' || !my.loaded}
+{:else if session.status === 'loading' || !my.ready}
 	<span class="h-10 w-32 skeleton rounded-full" aria-hidden="true"></span>
 {:else}
 	<details bind:this={details} bind:open class="dropdown dropdown-bottom">

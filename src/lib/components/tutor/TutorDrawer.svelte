@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TutorTarget } from '#lib/tutor/api.ts';
+	import { targetLabel, type TutorTarget } from '#lib/tutor/api.ts';
 	import TutorChat from './TutorChat.svelte';
 
 	// Панель ИИ-преподавателя справа поверх страницы (на телефоне — на весь экран). Закрывается
@@ -44,10 +44,10 @@
 			<header class="flex items-center gap-2 border-b border-base-300 px-3 py-2">
 				<div class="min-w-0 flex-1">
 					<p class="text-sm font-semibold">
-						{target === 'person' ? 'Обсуждение с ИИ' : 'ИИ-преподаватель'}
+						{target === 'book' ? 'ИИ-преподаватель' : 'Обсуждение с ИИ'}
 					</p>
 					<p class="truncate text-xs text-base-content/50">
-						{target === 'person' ? title : `«${title}»`}
+						{targetLabel(target, title)}
 					</p>
 				</div>
 				<button

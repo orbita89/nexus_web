@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { errorMessage, unwrap } from '#lib/api/errors.ts';
-	import { api, guestApi, session } from '#lib/auth/session.svelte.ts';
+	import { api, session } from '#lib/auth/session.svelte.ts';
 	import { me } from '#lib/social/me.svelte.ts';
 	import { loginUrl } from '#lib/utils/redirect.ts';
 	import { HERO_ICON } from './buttons.ts';
@@ -12,40 +12,34 @@
 	//
 	// Вид — круглая иконка в один ряд с закладкой и чатом (оранжевая пилюля с числом выбивалась из
 	// ряда и спорила с «Оценить»), число — приглушённым счётчиком рядом, как у реакций.
-	let { slug }: { slug: string } = $props();
+	let {
+		slug,
+		count
+	}: { slug: string; /** Из сводки карточки; пока грузится — undefined. */ count?: number } =
+		$props();
 
-	let likes = $state(0);
-	// Свой лайк — из снимка «моего» (me.svelte.ts); число — общее, запросом без токена.
+	/** Свои нажатия на этой странице поверх числа из сводки. */
+	let delta = $state(0);
+	$effect(() => {
+		void slug;
+		void count;
+		delta = 0;
+	});
+	const likes = $derived(Math.max(0, (count ?? 0) + delta));
+	// Свой лайк — из снимка «моего» (me.svelte.ts); число — из сводки карточки (GET …/rating),
+	// своего запроса нет.
 	const liked = $derived(session.status === 'authed' && !!me.entity(slug).liked);
 	let busy = $state(false);
 	let error = $state('');
 
 	const label = $derived(liked ? 'Убрать отметку «нравится»' : 'Нравится');
 
-	$effect(() => {
-		const current = slug;
-		let stale = false;
-		unwrap(
-			guestApi.social.GET('/api/v1/social/entities/{slug}/likes', {
-				params: { path: { slug: current } }
-			})
-		)
-			.then((r) => {
-				if (stale) return;
-				likes = r.likes;
-			})
-			.catch(() => {});
-		return () => {
-			stale = true;
-		};
-	});
-
 	async function toggle() {
 		if (busy) return;
 		const next = !liked;
-		const before = { likes, liked };
+		const before = { delta, liked };
 		me.patchEntity(slug, { liked: next });
-		likes = Math.max(0, likes + (next ? 1 : -1));
+		delta += next ? 1 : -1;
 		busy = true;
 		error = '';
 		const params = { path: { slug } };
@@ -56,7 +50,7 @@
 					: api.social.DELETE('/api/v1/social/entities/{slug}/like', { params })
 			);
 		} catch (e) {
-			likes = before.likes;
+			delta = before.delta;
 			me.patchEntity(slug, { liked: before.liked });
 			error = errorMessage(e);
 		} finally {

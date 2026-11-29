@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { unwrap } from '#lib/api/errors.ts';
-	import { browserApi, liveQuery, type CardLive } from '#lib/social/card-live.svelte.ts';
+	import {
+		browserApi,
+		freshHeaders,
+		liveQuery,
+		type CardLive
+	} from '#lib/social/card-live.svelte.ts';
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
 	import CollectionCard from './CollectionCard.svelte';
 	import FeaturedCollectionCard from './FeaturedCollectionCard.svelte';
@@ -13,10 +18,11 @@
 
 	const collections = liveQuery(
 		() => ({ slug, version: live.version }),
-		({ slug }) =>
+		({ slug, version }) =>
 			unwrap(
 				browserApi().social.GET('/api/v1/social/entities/{slug}/collections', {
-					params: { path: { slug }, query: { limit: LIMIT } }
+					params: { path: { slug }, query: { limit: LIMIT } },
+					headers: freshHeaders(version)
 				})
 			)
 	);

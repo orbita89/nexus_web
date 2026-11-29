@@ -37,7 +37,7 @@
 	import WatchButton from '#lib/components/social/WatchButton.svelte';
 	import ChatActivity from '#lib/components/chat/ChatActivity.svelte';
 	import { useRealtime } from '#lib/realtime/realtime.svelte.ts';
-	import { browserApi, CardLive, liveQuery } from '#lib/social/card-live.svelte.ts';
+	import { browserApi, CardLive, freshHeaders, liveQuery } from '#lib/social/card-live.svelte.ts';
 	import { Marks } from '#lib/social/marks.svelte.ts';
 	import { MyReviewState } from '#lib/social/my-review.svelte.ts';
 	import { provideMyVotes } from '#lib/social/review-votes.svelte.ts';
@@ -139,13 +139,13 @@
 	);
 	const sections = $derived(
 		[
+			session.status === 'authed' ? { id: 'note', title: 'Заметка' } : null,
 			{ id: 'about', title: aboutTitle(entity.kind) },
 			episodes.length ? { id: 'episodes', title: 'Серии' } : null,
 			analysis ? { id: 'analysis', title: 'Разбор' } : null,
 			entity.fragments.length ? { id: 'fragments', title: 'Детали' } : null,
 			hasCast ? { id: 'credits', title: 'В ролях' } : null,
 			entity.related.length ? { id: 'related', title: 'Связанные' } : null,
-			session.status === 'authed' ? { id: 'note', title: 'Заметка' } : null,
 			{ id: 'activity', title: 'Рецензии' },
 			{ id: 'collections', title: 'В коллекциях' }
 		].filter((s): s is { id: string; title: string } => !!s)
@@ -157,13 +157,16 @@
 	const live = new CardLive();
 	const rating = liveQuery(
 		() => ({ slug: entity.slug, version: live.version }),
-		({ slug }) =>
+		({ slug, version }) =>
 			unwrap(
 				browserApi().social.GET('/api/v1/social/entities/{slug}/rating', {
-					params: { path: { slug } }
+					params: { path: { slug } },
+					headers: freshHeaders(version)
 				})
 			)
 	);
+	/** Сводка карточки одним запросом: оценки, реакции, лайки, чат. undefined — ещё грузится. */
+	const cardSummary = $derived(rating.current?.data ?? undefined);
 	/** undefined — ещё грузится (в статике — всегда), null — оценок нет или ещё не вышло. */
 	const average = $derived.by(() => {
 		if (!released) return null;
@@ -261,7 +264,7 @@
 			{#snippet marks()}
 				<!-- Реакции — отдельной строкой под кнопками, на всю ширину: их ставят в одно нажатие,
 				     и читают их все, включая гостей. -->
-				<Reactions slug={entity.slug} {released} version={live.version} />
+				<Reactions slug={entity.slug} {released} counts={cardSummary?.reaction_items} />
 			{/snippet}
 			{#snippet actions()}
 				<!-- Один ряд вместо трёх: главное — «Оценить», рядом сердечко, отметка и чат, всё
@@ -271,13 +274,16 @@
 				{#if entity.kind === 'book' && bookFile(entity.metadata).has}
 					<ReadButton slug={entity.slug} publicRead={bookFile(entity.metadata).publicRead} />
 				{/if}
-				{#if entity.kind === 'book'}
-					<AskAiButton slug={entity.slug} title={entity.title} />
-				{/if}
+				<!-- Обсудить с ИИ — у любого вида; у книги свой путь (вопросы из читалки, прогресс). -->
+				<AskAiButton
+					slug={entity.slug}
+					title={entity.title}
+					target={entity.kind === 'book' ? 'book' : 'entity'}
+				/>
 				<!-- Вторичные кнопки — отдельным рядом: на телефоне под «Оценить», на md и шире — в общем ряду. -->
 				<div class="flex flex-wrap items-center gap-2 md:contents">
 					<AverageRating {average} total={rating.current?.data?.count ?? 0} />
-					<EntityLike slug={entity.slug} />
+					<EntityLike slug={entity.slug} count={cardSummary?.likes_count} />
 					<!-- Отметка одна: «позже» и «просмотрено» взаимоисключающие. У картины её нет —
 				     холст не откладывают на вечер. -->
 					{#if entity.kind !== 'painting'}
@@ -286,6 +292,9 @@
 					<ChatActivity
 						kind="entity"
 						slug={entity.slug}
+						counts={cardSummary
+							? { messages: cardSummary.chat_messages, recent: cardSummary.chat_messages_24h }
+							: null}
 						meta={{
 							room: `entity:${entity.slug}`,
 							title: entity.title,
@@ -326,6 +335,10 @@
 
 	<!-- Полоса разделов: карточка длинная, и без неё не видно, что на ней есть. -->
 	<SectionNav hero={heroElement} {sections} />
+
+	<!-- Личная заметка — первой, над описанием: это запись для себя о самом произведении, её
+	     видно сразу (у всех видов — фильмы, сериалы, книги, игры, картины). У гостя блока нет. -->
+	<MyNote slug={entity.slug} />
 
 	{#if production || entity.imdb_rating || entity.awards.length}
 		<About {entity} factsInHero={!trailers.length && entity.kind !== 'painting'}>
@@ -381,12 +394,14 @@
 
 	<!-- Ленивая зона: в статический HTML входят только заголовки и заглушки. Блок монтируется,
 	     когда раздел подходит к экрану, и сам грузит данные из API. -->
-	<!-- Личная заметка — перед публичными рецензиями: это запись для себя, и её место рядом с
-	     произведением, а не в ленте. У гостя блока нет. -->
-	<MyNote slug={entity.slug} />
-
 	<ClientSection id="activity" title="Рецензии и обсуждения" placeholder="h-80">
-		<ActivityFeed slug={entity.slug} {live} {my} {released} />
+		<ActivityFeed
+			slug={entity.slug}
+			{live}
+			{my}
+			{released}
+			threadsCount={cardSummary?.threads_count}
+		/>
 	</ClientSection>
 
 	<ClientSection id="collections" title="В коллекциях" placeholder="h-40">

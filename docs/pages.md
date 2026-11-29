@@ -170,13 +170,13 @@ SvelteKit (`server.respond`).
 |---|---|---|
 | Сайт | `https://…` | `http://localhost` (не :5173) |
 | nginx | `deploy/nginx.conf` на хосте, ngx_brotli | шлюз `nexus-gateway` (`infra/nginx.conf` в nexus_project), `nginx:alpine` |
-| Сервер фронтенда | `node server/index.js` на 127.0.0.1:3000 | `pnpm dev` (сборка + сервер) или `pnpm serve` (без сборки) на 0.0.0.0:3000 |
+| Сервер фронтенда | `node server/index.js` на 127.0.0.1:3000 | `pnpm dev:isr` (сборка + сервер) или `pnpm serve` (без сборки) на 0.0.0.0:3000 |
 | Каталог статики | `/srv/nexus-web/current/build/prerendered` | `nexus_web/build/prerendered`, в шлюзе — `/srv/nexus-web/build/prerendered` |
 | Пререндер при сборке | карточки кроме книг | нет (`PRERENDER_ENTITIES=0`) |
 | ISR от бэкенда | `ISR_URL`, `ISR_SECRET` в окружении | по умолчанию `http://host.docker.internal:3000`, `nexus-dev-isr-secret` |
 
-`pnpm dev:vite` — старый режим (Vite, :5173, горячая перезагрузка) только для вёрстки: статики
-там нет, каждая страница рисуется на запрос.
+`pnpm dev` — обычная разработка (Vite, http://localhost:5173, горячая перезагрузка): статики там
+нет, каждая страница рисуется на запрос. Статику, ISR и nginx проверять в `pnpm dev:isr`.
 
 ### Грабли дева
 

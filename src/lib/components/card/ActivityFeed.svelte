@@ -4,9 +4,15 @@
 	import type { SchemaReview, SchemaThread } from '#lib/api/generated/social.ts';
 	import { session } from '#lib/auth/session.svelte.ts';
 	import { withQuery } from '#lib/catalog/url.ts';
-	import { browserApi, liveQuery, type CardLive } from '#lib/social/card-live.svelte.ts';
+	import {
+		browserApi,
+		freshHeaders,
+		liveQuery,
+		type CardLive
+	} from '#lib/social/card-live.svelte.ts';
 	import { canCreateThreads } from '#lib/social/forum.ts';
 	import type { MyReviewState } from '#lib/social/my-review.svelte.ts';
+	import { useMyVotes } from '#lib/social/review-votes.svelte.ts';
 	import { loginUrl } from '#lib/utils/redirect.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
@@ -27,8 +33,27 @@
 		slug,
 		live,
 		my,
-		released
-	}: { slug: string; live: CardLive; my: MyReviewState; released: boolean } = $props();
+		released,
+		threadsCount
+	}: {
+		slug: string;
+		live: CardLive;
+		my: MyReviewState;
+		released: boolean;
+		/** Тем форума — из сводки карточки: сами темы грузим, только когда открыли вкладку. */
+		threadsCount?: number;
+	} = $props();
+
+	// Лента смонтирована — до неё долистали (ClientSection): теперь нужна своя рецензия (форма;
+	// её нет по снимку «моего» — запроса не будет). Свои голоса за рецензии — только если в ленте
+	// есть рецензии с текстом: голосовать не за что — незачем и спрашивать.
+	const votes = useMyVotes();
+	$effect(() => {
+		my.want();
+	});
+	$effect(() => {
+		if (reviewEntries.length) votes.want();
+	});
 
 	/** Записей в каждой вкладке. */
 	const SHOWN = 4;
@@ -40,50 +65,58 @@
 		| { kind: 'thread'; at: string; thread: SchemaThread };
 	type Filter = Entry['kind'];
 
-	const feed = liveQuery(
-		() => ({ slug, version: live.version }),
-		({ slug }) => {
-			const api = browserApi().social;
-			const path = { slug };
-			return Promise.all([
-				unwrap(
-					api.GET('/api/v1/social/entities/{slug}/reviews', {
-						params: { path, query: { sort: 'new', limit: FETCH_REVIEWS } }
-					})
-				),
-				unwrap(
-					api.GET('/api/v1/social/entities/{slug}/threads', {
-						params: { path, query: { limit: SHOWN } }
-					})
-				)
-			]);
-		}
-	);
-
 	// По умолчанию — рецензии.
 	let filter = $state<Filter>('review');
+	/** Вкладку «Обсуждения» открывали: только тогда грузим темы. */
+	let threadsWanted = $state(false);
+	$effect(() => {
+		if (filter === 'thread') threadsWanted = true;
+	});
 
-	const data = $derived(feed.current?.data);
-	const reviewsTotal = $derived(data?.[0].total ?? 0);
-	const threadsTotal = $derived(data?.[1].total ?? 0);
+	const reviewsFeed = liveQuery(
+		() => ({ slug, version: live.version }),
+		({ slug, version }) =>
+			unwrap(
+				browserApi().social.GET('/api/v1/social/entities/{slug}/reviews', {
+					params: { path: { slug }, query: { sort: 'new', limit: FETCH_REVIEWS } },
+					headers: freshHeaders(version)
+				})
+			)
+	);
+	const threadsFeed = liveQuery(
+		() => (threadsWanted ? { slug, version: live.version } : null),
+		async (key) =>
+			key
+				? unwrap(
+						browserApi().social.GET('/api/v1/social/entities/{slug}/threads', {
+							params: { path: { slug: key.slug }, query: { limit: SHOWN } }
+						})
+					)
+				: null
+	);
+	// Ошибка и «грузится» — по открытой вкладке.
+	const feed = $derived(filter === 'thread' ? threadsFeed : reviewsFeed);
+
+	const reviews = $derived(reviewsFeed.current?.data);
+	const threads = $derived(threadsFeed.current?.data ?? null);
+	const reviewsTotal = $derived(reviews?.total ?? 0);
+	const threadsTotal = $derived(threads?.total ?? threadsCount ?? 0);
+	// Оценка без текста — не запись ленты, её видно в шапке.
+	const reviewEntries = $derived(
+		(reviews?.items ?? [])
+			.filter((r) => r.body)
+			.map((review) => ({ kind: 'review' as const, at: review.created_at, review }))
+	);
 	const entries = $derived.by((): Entry[] => {
-		if (!data) return [];
-		const [reviews, threads] = data;
-		const all: Entry[] = [
-			// Оценка без текста — не запись ленты, её видно в шапке.
-			...reviews.items
-				.filter((r) => r.body)
-				.map((review) => ({ kind: 'review' as const, at: review.created_at, review })),
-			...threads.items.map((thread) => ({
-				kind: 'thread' as const,
-				at: thread.last_post_at,
-				thread
-			}))
-		];
-		return all
-			.filter((e) => e.kind === filter)
-			.sort((a, b) => b.at.localeCompare(a.at))
-			.slice(0, SHOWN);
+		const all: Entry[] =
+			filter === 'review'
+				? reviewEntries
+				: (threads?.items ?? []).map((thread) => ({
+						kind: 'thread' as const,
+						at: thread.last_post_at,
+						thread
+					}));
+		return all.sort((a, b) => b.at.localeCompare(a.at)).slice(0, SHOWN);
 	});
 	const shownOf = (kind: Entry['kind']) => entries.filter((e) => e.kind === kind).length;
 	// Ссылка на полный список — если в нём больше, чем видно здесь (в своей вкладке).
@@ -224,7 +257,8 @@
 		{/if}
 
 		<!-- Записи -->
-		{#if !feed.current}
+		<!-- Темы ещё не грузили (вкладку только открыли) — тоже «грузится», а не ошибка. -->
+		{#if !feed.current || (feed.current.data === null && !feed.current.error)}
 			<div aria-hidden="true">
 				{#each { length: 3 }, i (i)}
 					<div class="flex flex-col gap-2.5 py-4">
@@ -237,7 +271,7 @@
 					</div>
 				{/each}
 			</div>
-		{:else if !feed.current.data}
+		{:else if feed.current.error}
 			<div class="py-4"><LoadError message={feed.current.error} onretry={feed.retry} /></div>
 		{:else if entries.length}
 			<ul class="divide-y divide-base-content/10" aria-label="Рецензии и обсуждения">

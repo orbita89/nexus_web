@@ -72,12 +72,26 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let request = 0;
 
+	/** Подсказки, уже полученные в этой панели (по вкладке и тексту): повторное открытие — без запроса. */
+	// Обычный Map: это кэш, а не состояние для отрисовки.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const seen = new Map<string, Suggestion[]>();
+
 	async function fetchNow(q: string) {
 		if (!load) return;
 		const n = ++request;
+		const key = `${reloadKey ?? ''}\u0000${q}`;
+		const known = seen.get(key);
+		if (known) {
+			items = known;
+			failed = false;
+			loading = false;
+			return;
+		}
 		loading = true;
 		try {
 			const found = await load(q);
+			seen.set(key, found);
 			if (n !== request) return;
 			items = found;
 			failed = false;

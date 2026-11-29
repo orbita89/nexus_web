@@ -9,6 +9,14 @@ import { settle, type Loaded } from '#lib/catalog/load.ts';
 /** Публичный API из браузера (запросы liveQuery): тот же домен, без токена. */
 export const browserApi = () => createApi({ baseUrl: '', fetch: (request) => fetch(request) });
 
+/**
+ * Заголовки перечитывания: первое открытие — из микрокэша nginx (одинаковое для всех), после
+ * своего действия или возврата на вкладку (version > 0) — `X-Fresh: 1`, мимо кэша: своё видно
+ * сразу, а nginx заодно обновит кэш для остальных.
+ */
+export const freshHeaders = (version: number): Record<string, string> =>
+	version > 0 ? { 'X-Fresh': '1' } : {};
+
 /** Сигнал «перечитать живые блоки карточки»: один на страницу, блоки следят за version. */
 export class CardLive {
 	version = $state(0);

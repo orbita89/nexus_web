@@ -12,10 +12,22 @@
 	//
 	// Число — бейджем на самой кнопке, а разговор за сутки — зелёной точкой: слово «обсуждают»
 	// рядом с иконкой читалось как чужая подпись в ряду кнопок.
-	let { meta, kind, slug }: { meta: RoomMeta; kind: string; slug: string } = $props();
+	let {
+		meta,
+		kind,
+		slug,
+		counts
+	}: {
+		meta: RoomMeta;
+		kind: string;
+		slug: string;
+		/** Числа уже есть у страницы (сводка карточки) — свой запрос не нужен. */
+		counts?: { messages: number; recent: number } | null;
+	} = $props();
 
-	let messages = $state(0);
-	let recent = $state(0);
+	let fetched = $state({ messages: 0, recent: 0 });
+	const messages = $derived(counts?.messages ?? fetched.messages);
+	const recent = $derived(counts?.recent ?? fetched.recent);
 
 	// На бейдже всегда общее число сообщений, цвет говорит о свежести: зелёный — писали за сутки.
 	// В подсказке то же самое словами, и «за сутки» добавляется к общему, а не подменяет его —
@@ -30,13 +42,14 @@
 	const badge = $derived(messages > 999 ? `${Math.floor(messages / 1000)}к` : String(messages));
 
 	$effect(() => {
+		// Страница передала числа (или ещё грузит свою сводку — null) — не спрашиваем сами.
+		if (counts !== undefined) return;
 		const path = { kind, slug };
 		let stale = false;
 		unwrap(guestApi.social.GET('/api/v1/social/chat/{kind}/{slug}', { params: { path } }))
 			.then((room) => {
 				if (stale) return;
-				messages = room.messages_count;
-				recent = room.messages_24h;
+				fetched = { messages: room.messages_count, recent: room.messages_24h };
 			})
 			.catch(() => {});
 		return () => {

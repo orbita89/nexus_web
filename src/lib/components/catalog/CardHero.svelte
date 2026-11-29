@@ -61,10 +61,18 @@
 		if (c === 'play' || c === 'restart') sendCommand(frame, player.current.provider, 'bare');
 	};
 
-	onMount(() => {
-		if (!sources.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	// Трейлер стартует сам при открытии (фоном, без звука). Кнопка «Трейлер» остаётся на случай,
+	// когда сам он не пошёл: «меньше движения» в системе или автозапуск заблокирован браузером.
+	function startTrailer() {
+		if (enabled || !sources.length) return;
 		enabled = true;
+		held = false;
 		player.start();
+	}
+
+	onMount(() => {
+		if (!sources.length) return;
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) startTrailer();
 		// Ушёл с экрана — пауза: видео не крутится зря.
 		const observer = new IntersectionObserver(
 			([entry]) => {
@@ -262,6 +270,20 @@
 						</svg>
 					</button>
 				{/each}
+			</div>
+		{:else if sources.length && !player.failed}
+			<!-- Сам не пошёл (меньше движения, автозапуск заблокирован) — запустить вручную. -->
+			<div class="absolute right-4 bottom-4 z-20 md:right-8 md:bottom-10">
+				<button
+					class="btn gap-2 rounded-full border-base-content/10 bg-base-100/50 backdrop-blur hover:bg-base-100/80"
+					aria-label="Смотреть трейлер: {title}"
+					onclick={startTrailer}
+				>
+					<svg class="size-5" viewBox="0 0 24 24" aria-hidden="true"
+						><path d="M8 5v14l11-7z" fill="currentColor" /></svg
+					>
+					Трейлер
+				</button>
 			</div>
 		{/if}
 	</div>

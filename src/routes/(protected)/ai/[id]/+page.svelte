@@ -5,7 +5,7 @@
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
 	import Seo from '#lib/components/catalog/Seo.svelte';
 	import TutorChat from '#lib/components/tutor/TutorChat.svelte';
-	import { getThread, threadTarget } from '#lib/tutor/api.ts';
+	import { getThread, targetLabel, threadTarget } from '#lib/tutor/api.ts';
 
 	// Обсуждение с ИИ из профиля: та же беседа, можно продолжить.
 	const id = $derived(page.params.id ?? '');
@@ -33,11 +33,9 @@
 {:else if book}
 	<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
 		<h1 class="text-2xl font-bold">
-			{book.target === 'person' ? 'Обсуждение с ИИ' : 'ИИ-преподаватель'}
+			{book.target === 'book' ? 'ИИ-преподаватель' : 'Обсуждение с ИИ'}
 		</h1>
-		<a href={book.href} class="link text-sm link-primary"
-			>{book.target === 'person' ? book.title : `«${book.title}»`}</a
-		>
+		<a href={book.href} class="link text-sm link-primary">{targetLabel(book.target, book.title)}</a>
 	</div>
 	<div class="h-[70vh] overflow-hidden rounded-box bg-base-100 ring-1 ring-base-300">
 		{#key id}<TutorChat slug={book.slug} target={book.target} threadId={id} />{/key}

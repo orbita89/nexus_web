@@ -4,9 +4,9 @@
 	"version": "0.0.1",
 	"type": "module",
 	"scripts": {
-		"dev": "ORIGIN=http://localhost PRERENDER_ENTITIES=${PRERENDER_ENTITIES:-0} vite build && pnpm serve",
+		"dev": "vite dev",
+		"dev:isr": "ORIGIN=http://localhost PRERENDER_ENTITIES=${PRERENDER_ENTITIES:-0} vite build && pnpm serve",
 		"serve": "HOST=0.0.0.0 ORIGIN=http://localhost BACKEND_URL=${BACKEND_URL:-http://localhost} ISR_SECRET=${ISR_SECRET:-nexus-dev-isr-secret} node server/index.js",
-		"dev:vite": "vite dev",
 		"build": "vite build",
 		"start": "node server/index.js",
 		"revalidate": "node scripts/revalidate.mjs",

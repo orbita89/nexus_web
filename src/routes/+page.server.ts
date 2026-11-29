@@ -2,12 +2,12 @@ import { publicApi } from '#lib/api/client.ts';
 import { unwrap } from '#lib/api/errors.ts';
 import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 import { KINDS } from '#lib/catalog/kinds.ts';
-import { ratingsFor, settle } from '#lib/catalog/load.ts';
+import { ratingsOf, settle } from '#lib/catalog/load.ts';
 import { archiveMovies, listPage } from '#lib/catalog/search.ts';
 import { DEFAULT_SORT } from '#lib/catalog/sort.ts';
 import { listTags, type TagEntry } from '#lib/catalog/tags.ts';
 import { getFeaturedCollections } from '#lib/social/collections.ts';
-import type { PageLoad } from './$types';
+import type { PageServerLoad } from './$types';
 
 const STRIP_SIZE = 12;
 /** Людей в ленте: круглые портреты мельче постеров, их влезает больше. */
@@ -39,7 +39,10 @@ function takenGenres(all: TagEntry[]) {
 	});
 }
 
-export const load: PageLoad = async ({ fetch, url }) => {
+// Серверный загрузчик: главная — статика (ISR, server/isr.js). При переходе по ссылке
+// («КАССАНДРА» в шапке) браузер берёт готовый __data.json с диска, а не ходит в API сам — с
+// универсальным +page.ts это было бы десять запросов (выдачи, теги, подборки, люди, чат).
+export const load: PageServerLoad = async ({ fetch, url }) => {
 	const api = publicApi(fetch, url);
 	const [sections, tags, featured, people, archive, rooms] = await Promise.all([
 		Promise.all(
@@ -72,8 +75,8 @@ export const load: PageLoad = async ({ fetch, url }) => {
 			)
 		)
 	]);
-	// Оценки всех полос — одним запросом.
-	const ratings = await ratingsFor(api, sections.flatMap((s) => s.result.data?.items ?? []));
+	// Оценки всех полос — из строк выдачи поиска (nexus_rating), без запроса.
+	const ratings = ratingsOf(sections.flatMap((s) => s.result.data?.items ?? []));
 	const all: TagEntry[] = tags.data ?? [];
 	return {
 		sections,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { unwrap } from '#lib/api/errors.ts';
 	import { browserApi, liveQuery } from '#lib/social/card-live.svelte.ts';
+	import { Near } from '#lib/utils/near.svelte.ts';
 	import PosterStrip from '#lib/components/catalog/PosterStrip.svelte';
 
 	// Другие работы того же автора вместо (картины) или рядом с (книги) общими рекомендациями:
@@ -29,34 +30,40 @@
 	const linkLabel = $derived(isBook ? 'Все книги автора →' : 'Все работы автора →');
 
 	const LIMIT = 12;
+	/** Блок внизу страницы: грузим, когда до него долистали (скелетон до того — на месте). */
+	const near = new Near();
 	/** Мест в скелетоне загрузки. */
 	const PLACES = 6;
 
 	const works = liveQuery(
-		() => [artist.slug, role, kind] as const,
-		async ([person, personRole, workKind]) =>
-			(
-				await unwrap(
-					browserApi().catalog.GET('/api/v1/catalog/search', {
-						params: {
-							query: {
-								person,
-								role: personRole,
-								sort: 'rating',
-								limit: LIMIT,
-								...(workKind ? { kind: [workKind] } : {})
-							}
-						}
-					})
-				)
-			).items
+		() => (near.ready ? ([artist.slug, role, kind] as const) : null),
+		async (key) =>
+			!key
+				? null
+				: (
+						await unwrap(
+							browserApi().catalog.GET('/api/v1/catalog/search', {
+								params: {
+									query: {
+										person: key[0],
+										role: key[1],
+										sort: 'rating',
+										limit: LIMIT,
+										...(key[2] ? { kind: [key[2]] } : {})
+									}
+								}
+							})
+						)
+					).items
 	);
 	const items = $derived((works.current?.data ?? []).filter((item) => item.slug !== slug));
-	const loading = $derived(!works.current);
+	// До экрана запроса нет, но место под блок держим: иначе он спрятался бы как пустой.
+	const loading = $derived(!near.ready || !works.current || works.current.data === null);
 </script>
 
 {#if loading || items.length}
 	<section
+		bind:this={near.el}
 		id="artist-works"
 		aria-labelledby="artist-works-title"
 		class="mb-14 scroll-mt-32 md:scroll-mt-28"

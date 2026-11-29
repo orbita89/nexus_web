@@ -18,7 +18,7 @@ const gz = promisify(gzip);
  * не попадут `..` и `%2e`. Те же адреса — в location статики deploy/nginx.conf.
  */
 export const STATIC_PAGE =
-	/^(\/people|\/awards|\/collections|\/collections\/(?![0-9a-f]{8}-[0-9a-f]{4}-)[a-z0-9]+(?:-[a-z0-9]+)*(?:\/similar)?|\/(?:films|series|books|games|paintings|studios|people|tags)\/[a-z0-9]+(?:-[a-z0-9]+)*|\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/\d{4})?)(\/__data\.json)?$/;
+	/^(\/people|\/awards|\/collections|\/(?:films|series|books|games|paintings)|\/collections\/(?![0-9a-f]{8}-[0-9a-f]{4}-)[a-z0-9]+(?:-[a-z0-9]+)*(?:\/similar)?|\/(?:films|series|books|games|paintings|studios|people|tags)\/[a-z0-9]+(?:-[a-z0-9]+)*|\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/\d{4})?)(\/__data\.json)?$/;
 
 /** Главная: адрес без слага, поэтому её данные лежат в /__data.json, а не в //__data.json. */
 export const HOME = /^\/(__data\.json)?$/;
@@ -306,7 +306,11 @@ export function createIsr({ server, root, origin, backend }) {
 	 */
 	async function listedPaths(kind) {
 		const lists = [];
-		if (!kind || kind in SECTION) lists.push(cataloguePaths(kind));
+		if (!kind || kind in SECTION) {
+			// Сам раздел (/films без фильтров) — тоже статика.
+			const sections = kind ? [`/${SECTION[kind]}`] : Object.values(SECTION).map((d) => `/${d}`);
+			lists.push(cataloguePaths(kind).then((p) => [...sections, ...p]));
+		}
 		if (!kind || kind === 'person')
 			lists.push(pagedPaths('people', (p) => `/people/${p.slug}`).then((p) => ['/people', ...p]));
 		if (!kind || kind === 'award')

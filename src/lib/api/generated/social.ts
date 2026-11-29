@@ -2638,6 +2638,11 @@ export interface components {
 			rating?: number | null;
 			/** @description Свои реакции-эмодзи. */
 			reactions?: string[];
+			/**
+			 * @description Своя рецензия есть (с оценкой, текстом или обоими): нет — карточке незачем спрашивать
+			 *     `GET /entities/{slug}/review` (он ответил бы 404).
+			 */
+			review?: boolean;
 			/** @description В интересах («Следить»). */
 			watching?: boolean;
 		};
@@ -3939,6 +3944,19 @@ export interface components {
 			average?: number | null;
 			/**
 			 * Format: int64
+			 * @description Сообщений в чате произведения (без удалённых) — бейдж «Открыть чат» на карточке, без
+			 *     отдельного `GET /chat/{kind}/{slug}`. Комнаты ещё нет — 0.
+			 * @example 412
+			 */
+			chat_messages: number;
+			/**
+			 * Format: int64
+			 * @description Из них за последние сутки: «разговор живой».
+			 * @example 5
+			 */
+			chat_messages_24h: number;
+			/**
+			 * Format: int64
 			 * @description Сколько оценок.
 			 * @example 12
 			 */
@@ -3975,6 +3993,13 @@ export interface components {
 			 *     `reaction_items`. Своя — `GET /entities/{slug}/reactions` (поле `mine`).
 			 */
 			reactions: components['schemas']['Reactions'];
+			/**
+			 * Format: int64
+			 * @description Тем форума о произведении — число на вкладке «Обсуждения» в ленте карточки; сами темы
+			 *     грузятся, только когда вкладку открыли.
+			 * @example 3
+			 */
+			threads_count: number;
 		};
 		/** @description Своя реакция. */
 		Reaction: {

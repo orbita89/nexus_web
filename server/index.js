@@ -73,6 +73,20 @@ if (PEOPLE_REFRESH_SEC > 0) {
 }
 
 /**
+ * Разделы каталога без фильтров (/films, /series, …): первые карточки «Рекомендуемых» и их оценки
+ * меняются постепенно — перерисовываем раз в ISR_SECTIONS_REFRESH_SEC (по умолчанию 10 минут).
+ * 0 — выключено.
+ */
+const SECTIONS_REFRESH_SEC = Number(process.env.ISR_SECTIONS_REFRESH_SEC ?? 600);
+if (SECTIONS_REFRESH_SEC > 0) {
+	const tick = async () => {
+		for (const path of ['/films', '/series', '/books', '/games', '/paintings'])
+			await isr.regenerate(path).catch((e) => console.error(`ISR ${path}:`, e));
+	};
+	setInterval(tick, SECTIONS_REFRESH_SEC * 1000).unref();
+}
+
+/**
  * Лента коллекций пользователей (/collections/all): новые коллекции пользователей появляются в ней не чаще раза в
  * ISR_COLLECTIONS_REFRESH_SEC (по умолчанию 15 минут) — сигнала на каждую новую нет, чтобы
  * частые правки пользователей не гоняли перерисовку. 0 — выключено.

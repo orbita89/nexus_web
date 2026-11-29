@@ -6,7 +6,7 @@
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
 	import Seo from '#lib/components/catalog/Seo.svelte';
 	import TimeAgo from '#lib/components/social/TimeAgo.svelte';
-	import { listMyThreads } from '#lib/tutor/api.ts';
+	import { listMyThreads, targetLabel, threadTarget } from '#lib/tutor/api.ts';
 
 	// «ИИ»: свои обсуждения книг с ИИ-преподавателем, свежие сверху — вернуться к разговору.
 	// Видны только владельцу.
@@ -48,6 +48,12 @@
 			error = errorMessage(e);
 		}
 	}
+
+	/** Что обсуждали: произведение, человек, тег или студия. */
+	function targetOf(t: Parameters<typeof threadTarget>[0]): string {
+		const target = threadTarget(t);
+		return target ? targetLabel(target.target, target.title) : '';
+	}
 </script>
 
 <Seo title="Обсуждения с ИИ" noindex />
@@ -80,7 +86,7 @@
 						<span class="text-xs text-base-content/40"><TimeAgo iso={t.updated_at} /></span>
 					</div>
 					<p class="text-sm text-base-content/60">
-						{t.entity ? `«${t.entity.title}»` : (t.person?.full_name ?? '')} · сообщений: {t.messages_count}
+						{targetOf(t)} · сообщений: {t.messages_count}
 					</p>
 				</a>
 			</li>

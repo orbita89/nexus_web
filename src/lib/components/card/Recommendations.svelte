@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { unwrap } from '#lib/api/errors.ts';
 	import { browserApi, liveQuery } from '#lib/social/card-live.svelte.ts';
+	import { Near } from '#lib/utils/near.svelte.ts';
 	import PosterStrip from '#lib/components/catalog/PosterStrip.svelte';
 
 	// «Рекомендации» под «О фильме» — подбор делает бэкенд: GET /catalog/entities/{slug}/similar →
@@ -9,26 +10,34 @@
 	let { slug }: { slug: string } = $props();
 
 	const LIMIT = 12;
+	/** Блок внизу страницы: грузим, когда до него долистали (скелетон до того — на месте). */
+	const near = new Near();
 	/** Мест в скелетоне загрузки. */
 	const PLACES = 6;
 
 	const recommended = liveQuery(
-		() => slug,
+		() => (near.ready ? slug : null),
 		async (slug) =>
-			(
-				await unwrap(
-					browserApi().catalog.GET('/api/v1/catalog/entities/{slug}/similar', {
-						params: { path: { slug }, query: { limit: LIMIT } }
-					})
-				)
-			).items
+			!slug
+				? null
+				: (
+						await unwrap(
+							browserApi().catalog.GET('/api/v1/catalog/entities/{slug}/similar', {
+								params: { path: { slug }, query: { limit: LIMIT } }
+							})
+						)
+					).items
 	);
 	const items = $derived(recommended.current?.data ?? []);
-	const loading = $derived(!recommended.current);
+	// До экрана запроса нет, но место под блок держим: иначе он спрятался бы как пустой.
+	const loading = $derived(
+		!near.ready || !recommended.current || recommended.current.data === null
+	);
 </script>
 
 {#if loading || items.length}
 	<section
+		bind:this={near.el}
 		id="recommendations"
 		aria-labelledby="recommendations-title"
 		class="mb-14 scroll-mt-32 md:scroll-mt-28"

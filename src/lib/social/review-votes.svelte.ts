@@ -13,6 +13,14 @@ export class MyVotes {
 	/** id рецензии → свой голос. */
 	votes = $state<Record<string, Vote>>({});
 
+	/** Голоса просили (want()): лента рецензий на экране. До этого запроса нет. */
+	#wanted = $state(false);
+
+	/** Лента рецензий показалась — загрузить свои голоса. */
+	want() {
+		this.#wanted = true;
+	}
+
 	/** slug: null — сущность неизвестна (профиль, лента): свои голоса не грузим, голосовать можно. */
 	constructor(slug: () => string | null) {
 		$effect(() => {
@@ -20,7 +28,7 @@ export class MyVotes {
 			const current = slug();
 			const authed = session.status === 'authed';
 			this.votes = {};
-			if (!current || !authed) return;
+			if (!current || !authed || !this.#wanted) return;
 			let stale = false;
 			unwrap(
 				api.social.GET('/api/v1/social/entities/{slug}/votes/mine', {

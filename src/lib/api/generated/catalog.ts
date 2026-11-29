@@ -1620,6 +1620,24 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/catalog/entities/{slug}/tutor': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Свои обсуждения произведения любого вида (фильм, сериал, книга, игра, картина), свежие сверху. */
+		get: operations['list_entity_ai_threads'];
+		put?: never;
+		/** Начать обсуждение произведения любого вида. */
+		post: operations['create_entity_ai_thread'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/catalog/me/ai-providers': {
 		parameters: {
 			query?: never;
@@ -1971,6 +1989,24 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/catalog/studios/{slug}/tutor': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Свои обсуждения студии, свежие сверху. */
+		get: operations['list_studio_ai_threads'];
+		put?: never;
+		/** Начать обсуждение студии. */
+		post: operations['create_studio_ai_thread'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/catalog/tags': {
 		parameters: {
 			query?: never;
@@ -2003,6 +2039,24 @@ export interface paths {
 		get: operations['get_tag'];
 		put?: never;
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/catalog/tags/{slug}/tutor': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Свои обсуждения тега или жанра, свежие сверху. */
+		get: operations['list_tag_ai_threads'];
+		put?: never;
+		/** Начать обсуждение тега или жанра. */
+		post: operations['create_tag_ai_thread'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -2260,11 +2314,15 @@ export interface components {
 			entity?: components['schemas']['EntityRef'] | null;
 			messages: components['schemas']['AiMessage'][];
 			person?: components['schemas']['PersonRef'] | null;
+			studio?: components['schemas']['StudioRef'] | null;
+			tag?: components['schemas']['TagRef'] | null;
 		};
 		/** @description Обсуждение в своём списке (профиль): то же плюс его цель — книга или человек. */
 		AiThreadWithEntity: components['schemas']['AiThread'] & {
 			entity?: components['schemas']['EntityRef'] | null;
 			person?: components['schemas']['PersonRef'] | null;
+			studio?: components['schemas']['StudioRef'] | null;
+			tag?: components['schemas']['TagRef'] | null;
 		};
 		AnalysisPoint: {
 			/** @example Девочка с курицей на поясе — эмблема гильдии… */
@@ -3124,6 +3182,7 @@ export interface components {
 			 */
 			imdb_votes?: number | null;
 			kind: components['schemas']['EntityKind'];
+			nexus_rating?: components['schemas']['RatingBrief'] | null;
 			/** @example Dune */
 			original_title?: string | null;
 			/** Format: date */
@@ -3942,6 +4001,8 @@ export interface components {
 			items: (components['schemas']['AiThread'] & {
 				entity?: components['schemas']['EntityRef'] | null;
 				person?: components['schemas']['PersonRef'] | null;
+				studio?: components['schemas']['StudioRef'] | null;
+				tag?: components['schemas']['TagRef'] | null;
 			})[];
 			/**
 			 * Format: int64
@@ -4179,6 +4240,7 @@ export interface components {
 				 */
 				imdb_votes?: number | null;
 				kind: components['schemas']['EntityKind'];
+				nexus_rating?: components['schemas']['RatingBrief'] | null;
 				/** @example Dune */
 				original_title?: string | null;
 				/** Format: date */
@@ -5453,6 +5515,20 @@ export interface components {
 		 * @enum {string}
 		 */
 		TagKind: 'genre' | 'tag';
+		/** @description Тег или жанр каталога в чужих ответах. */
+		TagRef: {
+			/** Format: uuid */
+			id: string;
+			/**
+			 * @description `genre` или `tag`.
+			 * @example genre
+			 */
+			kind: string;
+			/** @example Научная фантастика */
+			name: string;
+			/** @example sci-fi */
+			slug: string;
+		};
 		TagWithCount: {
 			/**
 			 * @description Разбивка по типу работы; типы без активных сущностей не отдаются (`{"movie": 10,
@@ -5906,6 +5982,7 @@ export type SchemaSummaryAuthor = components['schemas']['SummaryAuthor'];
 export type SchemaTag = components['schemas']['Tag'];
 export type SchemaTagHit = components['schemas']['TagHit'];
 export type SchemaTagKind = components['schemas']['TagKind'];
+export type SchemaTagRef = components['schemas']['TagRef'];
 export type SchemaTagWithCount = components['schemas']['TagWithCount'];
 export type SchemaTextIndexStatus = components['schemas']['TextIndexStatus'];
 export type SchemaTopWork = components['schemas']['TopWork'];
@@ -11649,6 +11726,105 @@ export interface operations {
 			};
 		};
 	};
+	list_entity_ai_threads: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/**
+				 * @description slug произведения
+				 * @example dune-2021
+				 */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AiThread'][];
+				};
+			};
+			/** @description Нет токена */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Произведение не найдено */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+		};
+	};
+	create_entity_ai_thread: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/**
+				 * @description slug произведения
+				 * @example dune-2021
+				 */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateAiThread'];
+			};
+		};
+		responses: {
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AiThread'];
+				};
+			};
+			/** @description Нет токена */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Произведение не найдено */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Слишком много обсуждений */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+		};
+	};
 	list_my_ai_providers: {
 		parameters: {
 			query?: never;
@@ -12624,6 +12800,105 @@ export interface operations {
 			};
 		};
 	};
+	list_studio_ai_threads: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/**
+				 * @description slug студии
+				 * @example legendary-pictures
+				 */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AiThread'][];
+				};
+			};
+			/** @description Нет токена */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Студия не найдена */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+		};
+	};
+	create_studio_ai_thread: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/**
+				 * @description slug студии
+				 * @example legendary-pictures
+				 */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateAiThread'];
+			};
+		};
+		responses: {
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AiThread'];
+				};
+			};
+			/** @description Нет токена */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Студия не найдена */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Слишком много обсуждений */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+		};
+	};
 	list_tags: {
 		parameters: {
 			query?: {
@@ -12689,6 +12964,105 @@ export interface operations {
 			};
 			/** @description Не найден */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+		};
+	};
+	list_tag_ai_threads: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/**
+				 * @description slug тега или жанра
+				 * @example horror
+				 */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AiThread'][];
+				};
+			};
+			/** @description Нет токена */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Тег не найден */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+		};
+	};
+	create_tag_ai_thread: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/**
+				 * @description slug тега или жанра
+				 * @example horror
+				 */
+				slug: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateAiThread'];
+			};
+		};
+		responses: {
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AiThread'];
+				};
+			};
+			/** @description Нет токена */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Тег не найден */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorBody'];
+				};
+			};
+			/** @description Слишком много обсуждений */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};

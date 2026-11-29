@@ -1,9 +1,14 @@
 // Своя оценка и рецензия на карточке. Одно состояние на страницу: кнопка «Оценить» в шапке и
 // форма рецензии в ленте пишут в одну рецензию (в API оценка и текст — одна запись). Только в
 // браузере: на сервере сессии нет.
+//
+// Лениво: своя оценка для кнопки «Оценить» — из снимка «моего» (me.svelte.ts), сама рецензия
+// (текст, спойлер) грузится, только когда нужна — дошли до ленты рецензий или открыли «Оценить»
+// (want()), и перед записью (PUT заменяет запись целиком — текст не потеряем).
 import { ApiError, errorMessage, unwrap } from '#lib/api/errors.ts';
 import type { SchemaPutReview, SchemaReview } from '#lib/api/generated/social.ts';
 import { api, session } from '#lib/auth/session.svelte.ts';
+import { me } from '#lib/social/me.svelte.ts';
 
 export class MyReviewState {
 	review = $state<SchemaReview | null>(null);
@@ -16,6 +21,9 @@ export class MyReviewState {
 
 	#slug: () => string;
 	#onchange: () => void;
+	/** Рецензию просили (want()): дошли до ленты или открыли «Оценить». */
+	#wanted = $state(false);
+	#loading: Promise<void> | null = null;
 
 	/** Создавать при инициализации компонента. onchange — после любого изменения (сводка, лента). */
 	constructor(slug: () => string, onchange: () => void) {
@@ -23,28 +31,66 @@ export class MyReviewState {
 		this.#onchange = onchange;
 		$effect(() => {
 			// Новая карточка или вход/выход — своя рецензия заново.
-			const current = slug();
+			void slug();
 			this.review = null;
 			this.error = '';
 			this.composing = false;
 			this.loaded = session.status === 'guest';
-			if (session.status !== 'authed') return;
-			unwrap(
-				api.social.GET('/api/v1/social/entities/{slug}/review', {
-					params: { path: { slug: current } }
-				})
-			)
-				.then((review) => current === slug() && (this.review = review))
-				.catch((e) => {
-					if (current !== slug()) return;
-					if (!(e instanceof ApiError && e.status === 404)) this.error = errorMessage(e);
-				})
-				.finally(() => current === slug() && (this.loaded = true));
+			this.#loading = null;
+		});
+		$effect(() => {
+			if (this.#wanted && session.status === 'authed' && !this.loaded) void this.#load();
 		});
 	}
 
+	/** Рецензия понадобится (лента на экране, открыли «Оценить») — загрузить, если ещё нет. */
+	want() {
+		this.#wanted = true;
+	}
+
+	#load(): Promise<void> {
+		if (this.loaded || session.status !== 'authed') return Promise.resolve();
+		const current = this.#slug();
+		// Снимок «моего» знает, есть ли своя рецензия: нет — не спрашиваем (сервер ответил бы 404).
+		if (me.ready && !me.entity(current).review) {
+			this.review = null;
+			this.loaded = true;
+			return Promise.resolve();
+		}
+		return (this.#loading ??= unwrap(
+			api.social.GET('/api/v1/social/entities/{slug}/review', {
+				params: { path: { slug: current } }
+			})
+		)
+			.then((review) => {
+				if (current === this.#slug()) this.review = review;
+			})
+			.catch((e) => {
+				if (current !== this.#slug()) return;
+				if (!(e instanceof ApiError && e.status === 404)) this.error = errorMessage(e);
+			})
+			.finally(() => {
+				if (current === this.#slug()) this.loaded = true;
+				this.#loading = null;
+			}));
+	}
+
+	/** Можно показывать свою оценку: рецензия загружена или есть снимок «моего». */
+	get ready(): boolean {
+		return this.loaded || (session.status === 'authed' && me.ready);
+	}
+
 	get rating(): number | null {
-		return this.review?.rating ?? null;
+		if (this.loaded) return this.review?.rating ?? null;
+		return me.entity(this.#slug()).rating ?? null;
+	}
+
+	/** Записать в снимок «моего» свою оценку после правки — кнопки и списки увидят сразу. */
+	#remember() {
+		me.patchEntity(this.#slug(), {
+			rating: this.review?.rating ?? undefined,
+			review: !!this.review
+		});
 	}
 
 	async #run(action: () => Promise<void>): Promise<boolean> {
@@ -70,11 +116,14 @@ export class MyReviewState {
 					body
 				})
 			);
+			this.#remember();
 		});
 	}
 
 	/** Поставить оценку; повторно ту же или null — снять. Текст рецензии не теряется. */
-	rate(n: number | null) {
+	async rate(n: number | null) {
+		// PUT заменяет запись целиком: сначала узнать текст рецензии, если ещё не грузили.
+		await this.#load();
 		const rating = n === this.rating ? null : n;
 		// Сняли оценку, а текста нет — рецензии не остаётся.
 		if (rating === null && !this.review?.body) return this.remove();
@@ -107,6 +156,7 @@ export class MyReviewState {
 				})
 			);
 			this.review = null;
+			this.#remember();
 		});
 	}
 }

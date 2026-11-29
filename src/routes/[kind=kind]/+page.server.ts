@@ -1,0 +1,22 @@
+import { error } from '@sveltejs/kit';
+import { loadSection } from '#lib/catalog/section.ts';
+import type { PageServerLoad } from './$types';
+
+// Раздел без фильтров (/films, /series, …) — статика: первые карточки «Рекомендуемых» с
+// оценками, теги для фильтра и размер архива. HTML и __data.json на диске (server/isr.js), отдаёт
+// nginx; Node перерисовывает раз в ISR_SECTIONS_REFRESH_SEC (10 минут) и из админки.
+//
+// Адрес (query) не читаем: nginx отдаёт файл без его учёта, а смена фильтра тогда не
+// перезапрашивает __data.json. Фильтры, порядок, поиск — в браузере (+page.svelte).
+export const prerender = 'auto';
+
+export const load: PageServerLoad = async ({ fetch, url, params, untrack }) => {
+	// untrack: от адреса берём только домен — смена фильтра (query) не перезапрашивает __data.json.
+	const origin = untrack(() => url.origin);
+	const data = await loadSection(fetch, new URL(`/${params.kind}`, origin), params.kind);
+	// Сбой поиска не должен попасть в статику: ни ошибкой на странице, ни пустой выдачей (раздел
+	// без фильтров пустым не бывает — пусто значит, что индекс поиска ещё не готов).
+	if (data.list.error) error(503, data.list.error);
+	if (!data.list.data?.items.length) error(503, 'Каталог временно недоступен.');
+	return data;
+};
