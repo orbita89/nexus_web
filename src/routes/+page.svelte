@@ -8,6 +8,7 @@
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
 	import HeroSearch from '#lib/components/catalog/HeroSearch.svelte';
 	import PosterStrip from '#lib/components/catalog/PosterStrip.svelte';
+	import StripArrows from '#lib/components/catalog/StripArrows.svelte';
 	import { activityLabel } from '#lib/chat/rooms.ts';
 	import { count } from '#lib/catalog/labels.ts';
 	import Seo from '#lib/components/catalog/Seo.svelte';
@@ -22,6 +23,8 @@
 	// Блок жанров — не в конце страницы, а между полосами: пять одинаковых лент подряд читаются
 	// как одна. После второй полосы он даёт паузу и второй способ войти в каталог.
 	const BREAK_AFTER = 2;
+
+	let featuredTrack = $state<HTMLUListElement | undefined>(undefined);
 </script>
 
 <Seo
@@ -107,15 +110,37 @@
 {#if data.featured.length}
 	<section class="mb-10" aria-labelledby="featured-collections">
 		<div class="mb-3 flex items-baseline justify-between gap-4">
-			<h2 id="featured-collections" class="text-xl font-bold">Подборки</h2>
-			<a href="/collections" class="link text-sm link-primary link-hover">Все →</a>
+			<h2
+				id="featured-collections"
+				class="text-sm font-bold tracking-[0.25em] text-base-content/50 uppercase"
+			>
+				Подборки
+			</h2>
+			<a href="/collections" class="group inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3.5 py-1 text-xs font-semibold tracking-[0.15em] text-primary uppercase transition hover:border-primary hover:bg-primary/10">Все<span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
 		</div>
-		<!-- Одна подборка занимает всю ширину: половина пустой сетки выглядит как недогруз. -->
-		<ul class={['grid gap-4', data.featured.length > 1 && 'sm:grid-cols-2']} aria-label="Подборки">
-			{#each data.featured as collection (collection.id)}
-				<li><FeaturedCollectionCard {collection} /></li>
-			{/each}
-		</ul>
+		<!-- Карусель, а не сетка: подборок может быть сотни, и сетка съела бы всю главную.
+		     На экране две карточки и край третьей — видно, что дальше есть ещё; листается
+		     пальцем, колёсом/тачпадом или кнопками < >. Одна подборка — на всю ширину. -->
+		<div class="relative">
+			<ul
+				bind:this={featuredTrack}
+				class="scrollbar-hide -mx-1.5 -my-3 flex snap-x scroll-px-1.5 gap-2 overflow-x-auto px-1.5 py-6"
+				aria-label="Подборки"
+			>
+				{#each data.featured as collection (collection.id)}
+					<li
+						class={[
+							'flex shrink-0 snap-start *:w-full',
+							data.featured.length > 1 ? 'w-[85%] sm:w-[calc(50%-3rem)]' : 'w-full'
+						]}
+					>
+						<FeaturedCollectionCard {collection} />
+					</li>
+				{/each}
+			</ul>
+			<!-- Без затухания: у карточек подборок текст до самого края, градиент его закрывает. -->
+			<StripArrows track={featuredTrack} label="Подборки" fade={false} />
+		</div>
 	</section>
 {/if}
 
@@ -128,8 +153,13 @@
 		<div class="mb-3 flex items-baseline justify-between gap-4">
 			<!-- Без приписки «новинки»: полосы грузятся порядком «Рекомендуемые», и новым тут
 			     оказывается не всё — подпись обещала то, чего в полосе нет. -->
-			<h2 id="new-{section.slug}" class="text-xl font-bold">{section.title}</h2>
-			<a href="/{section.slug}" class="link text-sm link-primary link-hover">Все →</a>
+			<h2
+				id="new-{section.slug}"
+				class="text-sm font-bold tracking-[0.25em] text-base-content/50 uppercase"
+			>
+				{section.title}
+			</h2>
+			<a href="/{section.slug}" class="group inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3.5 py-1 text-xs font-semibold tracking-[0.15em] text-primary uppercase transition hover:border-primary hover:bg-primary/10">Все<span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
 		</div>
 		<!-- Картины — широкими карточками: холст вписан в плитку целиком, и в постерной ширине
 		     «Герника» не отличалась от марки на конверте. -->
@@ -144,8 +174,10 @@
 	{#if i === BREAK_AFTER - 1 && data.genres.length}
 		<section class="mb-10" aria-labelledby="genres">
 			<div class="mb-3 flex items-baseline justify-between gap-4">
-				<h2 id="genres" class="text-xl font-bold">Жанры</h2>
-				<a href="/genres" class="link text-sm link-primary link-hover">Все жанры →</a>
+				<h2 id="genres" class="text-sm font-bold tracking-[0.25em] text-base-content/50 uppercase">
+					Жанры
+				</h2>
+				<a href="/genres" class="group inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3.5 py-1 text-xs font-semibold tracking-[0.15em] text-primary uppercase transition hover:border-primary hover:bg-primary/10">Все жанры<span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
 			</div>
 			<GenreTiles tiles={data.genres} />
 		</section>
@@ -168,8 +200,13 @@
 			{#if data.people.length}
 				<section class="mb-10" aria-labelledby="people">
 					<div class="mb-3 flex items-baseline justify-between gap-4">
-						<h2 id="people" class="text-xl font-bold">Люди</h2>
-						<a href="/people" class="link text-sm link-primary link-hover">Все люди →</a>
+						<h2
+							id="people"
+							class="text-sm font-bold tracking-[0.25em] text-base-content/50 uppercase"
+						>
+							Люди
+						</h2>
+						<a href="/people" class="group inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3.5 py-1 text-xs font-semibold tracking-[0.15em] text-primary uppercase transition hover:border-primary hover:bg-primary/10">Все люди<span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
 					</div>
 					<PeopleStrip people={data.people} label="Популярные люди" />
 				</section>
@@ -178,8 +215,13 @@
 			{#if data.rooms.length}
 				<section class="mb-10" aria-labelledby="chat-rooms">
 					<div class="mb-3 flex items-baseline justify-between gap-4">
-						<h2 id="chat-rooms" class="text-xl font-bold">Каналы</h2>
-						<a href="/chat" class="link text-sm link-primary link-hover">Все каналы →</a>
+						<h2
+							id="chat-rooms"
+							class="text-sm font-bold tracking-[0.25em] text-base-content/50 uppercase"
+						>
+							Каналы
+						</h2>
+						<a href="/chat" class="group inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3.5 py-1 text-xs font-semibold tracking-[0.15em] text-primary uppercase transition hover:border-primary hover:bg-primary/10">Все каналы<span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
 					</div>
 					<!-- Каналы, а не темы форума: форум ещё не доделан, а в чате уже разговаривают.
 			     Карточка — как в каталоге комнат, только без кнопок вступления. -->
@@ -234,8 +276,13 @@
 {#if data.themes.length}
 	<section aria-labelledby="popular-tags" class="mb-6">
 		<div class="mb-3 flex items-baseline justify-between gap-4">
-			<h2 id="popular-tags" class="text-xl font-bold">Теги</h2>
-			<a href="/tags" class="link text-sm link-primary link-hover">Все теги →</a>
+			<h2
+				id="popular-tags"
+				class="text-sm font-bold tracking-[0.25em] text-base-content/50 uppercase"
+			>
+				Теги
+			</h2>
+			<a href="/tags" class="group inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3.5 py-1 text-xs font-semibold tracking-[0.15em] text-primary uppercase transition hover:border-primary hover:bg-primary/10">Все теги<span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
 		</div>
 		<!-- Теги — поперёк разделов («Экранизация», «Открытый мир»), поэтому без чисел: здесь
 		     важно само название, а счётчик уводит взгляд с него. Жанры выше, отдельным блоком. -->

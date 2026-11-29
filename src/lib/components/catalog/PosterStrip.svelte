@@ -30,7 +30,7 @@
 	<!-- Боковые отступы внутри ленты: иначе обводка карточки по краю обрезается прокруткой. -->
 	<ul
 		bind:this={track}
-		class="scrollbar-hide -mx-1.5 flex snap-x scroll-px-1.5 gap-4 overflow-x-auto px-1.5 py-3"
+		class="scrollbar-hide -mx-1.5 -my-3 flex snap-x scroll-px-1.5 gap-4 overflow-x-auto px-1.5 py-6"
 		aria-label={label}
 	>
 		{#each entities as entity (entity.id)}

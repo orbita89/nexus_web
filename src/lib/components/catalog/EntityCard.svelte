@@ -81,7 +81,7 @@
 	class="group relative block rounded-box outline-offset-4"
 >
 	<div
-		class="relative rounded-box transition duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:ring-2 group-hover:shadow-primary/20 group-hover:ring-primary group-focus-visible:ring-2 group-focus-visible:ring-primary"
+		class="relative rounded-box transition duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-black/50 group-focus-visible:ring-2 group-focus-visible:ring-primary"
 	>
 		{#if onWall}
 			<!-- Пропорции холста знает API (cover_width/cover_height) — место под него держится точно,
@@ -114,24 +114,18 @@
 				coverUrl={entity.cover_url}
 				note={authors || undefined}
 			/>
-			<!-- Название и год — поверх постера, а не строкой под ним: на обложке название уже
-			     написано, и вторая подпись дублировала картинку. Появляется на наведении и на
-			     фокусе — и только там. На телефоне наведения нет, а подпись, включённая насовсем,
-			     ложилась поверх названия, уже написанного на самой обложке: два названия подряд.
-			     Над заглушкой оверлей тоже есть — иначе год ложился на её собственное название,
-			     но и он ждёт нажатия. -->
-			<div
-				class="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-box bg-linear-to-t from-black/90 via-black/60 to-transparent px-3 pt-10 pb-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
-			>
-				<h3 class="line-clamp-2 text-sm leading-snug font-semibold text-white">
-					{entity.title}
-				</h3>
-				{#if authors}<p class="mt-0.5 line-clamp-1 text-xs text-white/85">{authors}</p>{/if}
-				{#if meta}<p class="mt-0.5 text-xs text-white/70">{meta}</p>{/if}
-				{#if caption}<p class="mt-0.5 line-clamp-2 text-xs text-primary/90">{caption}</p>{/if}
-			</div>
 		{/if}
 	</div>
+	<!-- Названия и года на карточке нет: название уже напечатано на обложке, а год не главное (он
+	     есть в имени ссылки и на странице работы). Под постером остаётся только то, чего на
+	     обложке нет: автор книги, роль человека, раздел в смешанной выдаче. -->
+	{#if !onWall && (authors || caption || showKind)}
+		<div class="mt-2 px-0.5">
+			{#if authors}<p class="line-clamp-1 text-xs text-base-content/60">{authors}</p>{/if}
+			{#if showKind}<p class="text-xs text-base-content/50">{kindByApi(entity.kind).one}</p>{/if}
+			{#if caption}<p class="line-clamp-2 text-xs text-primary/90">{caption}</p>{/if}
+		</div>
+	{/if}
 	<!-- Бейдж — в углу постера; имя ссылки задано aria-label, порядок разметки на него не влияет. -->
 	{#if rating?.count && rating.average != null}
 		<span

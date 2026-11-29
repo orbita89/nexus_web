@@ -69,6 +69,11 @@
 		class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(70%_55%_at_75%_12%,rgba(139,92,246,0.18),transparent_72%),radial-gradient(60%_50%_at_8%_75%,rgba(109,76,235,0.13),transparent_72%)]"
 		aria-hidden="true"
 	></div>
+	<!-- Болотно-зелёный отсвет — тот же оттенок, что в волосах «Кассандры»; слабее фиолетового. -->
+	<div
+		class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(50%_40%_at_35%_30%,rgba(40,130,100,0.2),transparent_72%),radial-gradient(45%_38%_at_65%_80%,rgba(36,120,92,0.16),transparent_72%)]"
+		aria-hidden="true"
+	></div>
 	<!-- Красные пятна — отдельным слоем: еле заметные, «мухоморные», и очень медленно дышат
 	     (полминуты на цикл), чтобы фон переливался, а не мигал. Движение — только opacity и
 	     transform, они не вызывают перерисовку страницы. -->
