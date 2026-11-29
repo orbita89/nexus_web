@@ -95,7 +95,9 @@
 		: ''} — оценки, рецензии и обсуждения."
 />
 
-<h1 class="mb-6 text-3xl font-black sm:text-4xl">{heading}</h1>
+<h1 class="mb-3 text-xs font-semibold tracking-[0.25em] text-base-content/55 uppercase">
+	{heading}
+</h1>
 
 <CatalogFilters
 	kind={data.kind}

@@ -14,25 +14,87 @@
 	let { banners }: { banners: Banner[] } = $props();
 
 	const INTERVAL = 6000;
+	/** Сколько копий слайдов с каждого края ленты: видны соседи центрального. */
+	const CLONES = 2;
+	const SWIPE = 40;
 
-	let current = $state(0);
 	let paused = $state(false);
 	let reducedMotion = $state(false);
-	let track: HTMLDivElement | undefined = $state();
 
 	const many = $derived(banners.length > 1);
+	const n = $derived(banners.length);
 
-	function go(index: number) {
-		const n = banners.length;
-		current = ((index % n) + n) % n;
-		const slide = track?.children[current] as HTMLElement | undefined;
-		track?.scrollTo({ left: slide?.offsetLeft ?? 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+	// Бесконечная лента: [копии хвоста, все баннеры, копии головы]. Лента едет transform-ом
+	// (композитор, без перерисовки), а дойдя до копии, без анимации перескакивает на настоящий
+	// слайд — поэтому с последнего на первый листается на один шаг, а не назад через все.
+	const slides = $derived(
+		many
+			? [
+					...Array.from({ length: CLONES }, (_, k) => banners[(n - CLONES + k + n * CLONES) % n]),
+					...banners,
+					...Array.from({ length: CLONES }, (_, k) => banners[k % n])
+				]
+			: banners
+	);
+
+	/** Позиция в ленте; настоящие слайды — CLONES … CLONES + n - 1. Старт со второго баннера. */
+	let pos = $state(CLONES + 1);
+	let animate = $state(true);
+	let busy = false;
+	let drag = $state(0);
+	let dragFrom: number | null = null;
+
+	const current = $derived((((pos - CLONES) % n) + n) % n);
+
+	function step(delta: number) {
+		if (busy || !many) return;
+		busy = !reducedMotion;
+		animate = !reducedMotion;
+		pos += delta;
+		if (reducedMotion) settle();
 	}
 
-	/** Ручная прокрутка свайпом — синхронизируем точки. */
-	function onScroll() {
-		if (!track || !track.clientWidth) return;
-		current = Math.round(track.scrollLeft / track.clientWidth);
+	function go(index: number) {
+		if (index !== current) step(index - current);
+	}
+
+	/** После анимации: стоим на копии — тихо переносимся на настоящий слайд. */
+	function settle() {
+		busy = false;
+		if (pos >= CLONES && pos < CLONES + n) return;
+		animate = false;
+		pos = CLONES + current;
+		requestAnimationFrame(() => requestAnimationFrame(() => (animate = true)));
+	}
+
+	function onTransitionEnd(e: TransitionEvent) {
+		if (e.target === e.currentTarget && e.propertyName === 'transform') settle();
+	}
+
+	// Свайп и перетаскивание мышью по ленте.
+	function onPointerDown(e: PointerEvent) {
+		if (!many || busy) return;
+		dragFrom = e.clientX;
+	}
+	function onPointerMove(e: PointerEvent) {
+		if (dragFrom !== null) drag = e.clientX - dragFrom;
+	}
+	function onPointerUp() {
+		if (dragFrom === null) return;
+		const d = drag;
+		dragFrom = null;
+		drag = 0;
+		if (Math.abs(d) > SWIPE) step(d < 0 ? 1 : -1);
+		moved = Math.abs(d) >= 5;
+	}
+	/** Клик без перетаскивания — переход по ссылке центрального слайда. */
+	let moved = false;
+	function openCurrent() {
+		if (moved) return void (moved = false);
+		const href = banners[current]?.link_url;
+		if (!href) return;
+		if (isExternal(href)) window.open(href, '_blank', 'noopener');
+		else location.assign(href);
 	}
 
 	$effect(() => {
@@ -45,7 +107,7 @@
 
 	$effect(() => {
 		if (!many || paused || reducedMotion) return;
-		const timer = setInterval(() => go(current + 1), INTERVAL);
+		const timer = setInterval(() => step(1), INTERVAL);
 		return () => clearInterval(timer);
 	});
 
@@ -65,7 +127,12 @@
 
 {#if banners.length}
 	<section
-		class="group relative mb-8 overflow-hidden rounded-box ring-1 ring-base-300"
+		class={[
+			'group relative mb-8',
+			many
+				? 'ml-[calc(50%-50vw)] w-screen [--w:88vw] sm:[--w:min(58vw,700px)]'
+				: 'overflow-hidden rounded-box ring-1 ring-base-300'
+		]}
 		aria-roledescription="carousel"
 		aria-label="Баннеры"
 		onmouseenter={() => (paused = true)}
@@ -73,119 +140,166 @@
 		onfocusin={() => (paused = true)}
 		onfocusout={() => (paused = false)}
 	>
-		<div class="carousel w-full" bind:this={track} onscroll={onScroll}>
-			{#each banners as banner, i (banner.id)}
-				{@const theme = themeOf(banner)}
-				<div
-					class={[
-						'relative carousel-item w-full overflow-hidden',
-						banner.kind === 'image' || banner.kind === 'custom'
-							? 'aspect-[4/1] max-sm:aspect-[4/1]'
-							: 'min-h-[8rem] sm:aspect-[4/1] sm:min-h-0'
-					]}
-					role="group"
-					aria-roledescription="slide"
-					aria-label="{i + 1} из {banners.length}"
-				>
-					{#if banner.kind === 'custom'}
-						<BannerCustom html={banner.custom_html ?? ''} title={banner.title} eager={i === 0} />
-					{:else if banner.kind !== 'image'}
-						<div
-							class="relative h-full w-full bg-linear-to-br {banner.image_url
-								? ''
-								: theme.gradient}"
-						>
-							{#if banner.image_url}
-								<img
-									src={banner.image_url}
-									alt=""
-									class="absolute inset-0 h-full w-full object-cover"
-									loading={i === 0 ? 'eager' : 'lazy'}
-									decoding="async"
-								/>
-							{:else if theme.pattern}
-								<div
-									class="pointer-events-none absolute inset-0"
-									style:background={theme.pattern}
-								></div>
-							{/if}
+		<div class={many ? 'overflow-hidden py-1' : ''}>
+			<!-- svelte-ignore a11y_no_static_element_interactions — свайп дублирует стрелки и точки -->
+			<div
+				class={[
+					'flex',
+					many && 'gap-4 will-change-transform select-none',
+					many &&
+						animate &&
+						drag === 0 &&
+						'transition-transform duration-700 ease-[cubic-bezier(.22,.8,.24,1)]',
+					!many && 'w-full'
+				]}
+				style:transform={many
+					? `translateX(calc((100vw - var(--w)) / 2 - ${pos} * (var(--w) + 1rem) + ${drag}px))`
+					: undefined}
+				ontransitionend={onTransitionEnd}
+				onpointerdown={onPointerDown}
+				onpointermove={onPointerMove}
+				onpointerup={onPointerUp}
+				onpointercancel={onPointerUp}
+				onpointerleave={onPointerUp}
+			>
+				{#each slides as banner, k (`${k}:${banner.id}`)}
+					{@const i = many ? (((k - CLONES) % n) + n) % n : k}
+					{@const active = !many || k === pos}
+					{@const theme = themeOf(banner)}
+					<div
+						class={[
+							'relative shrink-0 overflow-hidden',
+							many
+								? 'w-(--w) rounded-[1.5rem] ring-1 ring-white/10 transition-[opacity,filter,scale] duration-700 ease-[cubic-bezier(.22,.8,.24,1)]'
+								: 'w-full',
+							many && !active && 'scale-[0.9] opacity-40 brightness-50 saturate-50',
+							many
+								? 'aspect-[16/9]'
+								: banner.kind === 'image' || banner.kind === 'custom'
+									? 'aspect-[4/1]'
+									: 'min-h-[8rem] sm:aspect-[4/1] sm:min-h-0'
+						]}
+						role="group"
+						aria-roledescription="slide"
+						aria-label="{i + 1} из {n}"
+						aria-hidden={many && !active}
+						inert={many && !active}
+					>
+						{#if many && (!active || banner.link_url)}
+							<!-- Слой над слайдом: ловит свайп (iframe события не отдаёт); клик по соседу
+							     листает к нему, по центральному — открывает ссылку баннера. -->
+							<button
+								type="button"
+								class="absolute inset-0 z-10 cursor-pointer"
+								aria-label={active ? banner.title : `Показать баннер ${i + 1}`}
+								onclick={() => (moved ? (moved = false) : active ? openCurrent() : step(k - pos))}
+							></button>
+						{/if}
+						{#if banner.kind === 'custom'}
+							<BannerCustom html={banner.custom_html ?? ''} title={banner.title} eager={active} />
+						{:else if banner.kind !== 'image'}
 							<div
-								class={[
-									'relative flex h-full w-full flex-col justify-end px-5 pt-10 pb-5 sm:px-8 sm:pb-7',
-									banner.image_url &&
-										'bg-linear-to-t from-black/85 via-black/50 to-black/10 text-white',
-									many && 'pb-10 sm:pb-12'
-								]}
+								class="relative h-full w-full bg-linear-to-br {banner.image_url
+									? ''
+									: theme.gradient}"
 							>
-								{#if banner.title}
-									<h2 class="text-lg leading-tight font-bold sm:text-2xl">
-										{@render linked(banner.link_url, banner.title)}
-									</h2>
+								{#if banner.image_url}
+									<img
+										src={banner.image_url}
+										alt=""
+										class="absolute inset-0 h-full w-full object-cover"
+										loading={active ? 'eager' : 'lazy'}
+										decoding="async"
+									/>
+								{:else if theme.pattern}
+									<div
+										class="pointer-events-none absolute inset-0"
+										style:background={theme.pattern}
+									></div>
 								{/if}
-								{#if banner.subtitle}
-									<p class="mt-1 max-w-2xl text-sm opacity-80 sm:text-base">{banner.subtitle}</p>
-								{/if}
-								{#if banner.content_html}
-									<BannerHtml html={banner.content_html} class="mt-2 max-w-2xl" />
-								{/if}
-								<BannerButtons buttons={banner.buttons} />
-							</div>
-						</div>
-					{:else}
-						{#snippet body()}
-							{#if banner.image_url}
-								<img
-									src={banner.image_url}
-									alt={banner.title}
-									class="absolute inset-0 h-full w-full object-cover"
-									loading={i === 0 ? 'eager' : 'lazy'}
-									decoding="async"
-								/>
-							{:else}
-								<div class="absolute inset-0 bg-linear-to-br {theme.gradient}"></div>
-							{/if}
-						{/snippet}
-						{#if banner.buttons.length}
-							<div class="relative h-full w-full">
-								{@render body()}
-								<div class="absolute right-0 bottom-0 px-5 pb-5 sm:px-8" class:pb-10={many}>
+								<div
+									class={[
+										'relative flex h-full w-full flex-col justify-end px-5 pt-10 pb-5 sm:px-8 sm:pb-7',
+										banner.image_url &&
+											'bg-linear-to-t from-black/85 via-black/50 to-black/10 text-white',
+										many && 'pb-10 sm:pb-12'
+									]}
+								>
+									{#if banner.title}
+										<h2 class="text-lg leading-tight font-bold sm:text-2xl">
+											{@render linked(banner.link_url, banner.title)}
+										</h2>
+									{/if}
+									{#if banner.subtitle}
+										<p class="mt-1 max-w-2xl text-sm opacity-80 sm:text-base">{banner.subtitle}</p>
+									{/if}
+									{#if banner.content_html}
+										<BannerHtml html={banner.content_html} class="mt-2 max-w-2xl" />
+									{/if}
 									<BannerButtons buttons={banner.buttons} />
 								</div>
 							</div>
-						{:else if banner.link_url && isExternal(banner.link_url)}
-							<a href={banner.link_url} target="_blank" rel="noopener" class="block h-full w-full">
-								{@render body()}
-							</a>
-						{:else if banner.link_url}
-							<a href={banner.link_url} class="block h-full w-full">{@render body()}</a>
 						{:else}
-							{@render body()}
+							{#snippet body()}
+								{#if banner.image_url}
+									<img
+										src={banner.image_url}
+										alt={banner.title}
+										class="absolute inset-0 h-full w-full object-cover"
+										loading={active ? 'eager' : 'lazy'}
+										decoding="async"
+									/>
+								{:else}
+									<div class="absolute inset-0 bg-linear-to-br {theme.gradient}"></div>
+								{/if}
+							{/snippet}
+							{#if banner.buttons.length}
+								<div class="relative h-full w-full">
+									{@render body()}
+									<div class="absolute right-0 bottom-0 px-5 pb-5 sm:px-8" class:pb-10={many}>
+										<BannerButtons buttons={banner.buttons} />
+									</div>
+								</div>
+							{:else if banner.link_url && isExternal(banner.link_url)}
+								<a
+									href={banner.link_url}
+									target="_blank"
+									rel="noopener"
+									class="block h-full w-full"
+								>
+									{@render body()}
+								</a>
+							{:else if banner.link_url}
+								<a href={banner.link_url} class="block h-full w-full">{@render body()}</a>
+							{:else}
+								{@render body()}
+							{/if}
 						{/if}
-					{/if}
-				</div>
-			{/each}
+					</div>
+				{/each}
+			</div>
 		</div>
 
 		{#if many}
 			<button
 				type="button"
-				class="btn absolute top-1/2 left-2 btn-circle -translate-y-1/2 border-0 bg-black/40 text-white btn-sm hover:bg-black/60"
+				class="absolute top-[calc(50%-0.625rem)] left-[calc((100vw-var(--w))/2-1.25rem)] z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-2xl leading-none text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md transition group-hover:opacity-100 hover:scale-105 hover:bg-black/75 max-sm:hidden sm:opacity-0"
 				aria-label="Предыдущий баннер"
-				onclick={() => go(current - 1)}>❮</button
+				onclick={() => step(-1)}>‹</button
 			>
 			<button
 				type="button"
-				class="btn absolute top-1/2 right-2 btn-circle -translate-y-1/2 border-0 bg-black/40 text-white btn-sm hover:bg-black/60"
+				class="absolute top-[calc(50%-0.625rem)] right-[calc((100vw-var(--w))/2-1.25rem)] z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-2xl leading-none text-white shadow-lg ring-1 ring-white/15 backdrop-blur-md transition group-hover:opacity-100 hover:scale-105 hover:bg-black/75 max-sm:hidden sm:opacity-0"
 				aria-label="Следующий баннер"
-				onclick={() => go(current + 1)}>❯</button
+				onclick={() => step(1)}>›</button
 			>
-			<div class="absolute inset-x-0 bottom-3 flex justify-center gap-2">
+			<div class="mt-3 flex justify-center gap-2">
 				{#each banners as banner, i (banner.id)}
 					<button
 						type="button"
 						class="h-2 rounded-full transition-all {i === current
-							? 'w-6 bg-white'
-							: 'w-2 bg-white/50 hover:bg-white/80'}"
+							? 'w-6 bg-base-content'
+							: 'w-2 bg-base-content/30 hover:bg-base-content/60'}"
 						aria-label="Баннер {i + 1}"
 						aria-current={i === current}
 						onclick={() => go(i)}
