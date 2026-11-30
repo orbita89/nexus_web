@@ -174,12 +174,12 @@
 							d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2 2v-3M16 21h3a2 2 0 0 0 2-2v-3"
 						/>
 					</svg>
-					<span class="max-sm:hidden">Во весь экран</span>
+					<span class="max-[380px]:hidden">Во весь экран</span>
 				</button>
 				{#if size}
 					<!-- Размер холста — не украшение: «Ночной дозор» 363 × 437 см, и без этой строчки
-					     он на экране такой же, как миниатюра. На телефоне прячем: там не хватает места. -->
-					<span class="px-2 text-xs text-base-content/50 tabular-nums max-sm:hidden">{size}</span>
+					     он на экране такой же, как миниатюра. На узком экране остаётся вместе с подписью; совсем узкий (<380px) — только значок. -->
+					<span class="pr-2 pl-1 text-xs whitespace-nowrap text-base-content/50 tabular-nums">{size}</span>
 				{/if}
 			{/snippet}
 		</ArtNav>

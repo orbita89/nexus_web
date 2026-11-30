@@ -1,9 +1,20 @@
 <script lang="ts">
 	import { targetLabel, type TutorTarget } from '#lib/tutor/api.ts';
 	import TutorChat from './TutorChat.svelte';
+	import { chat } from '#lib/chat/chat.svelte.ts';
 
 	// Панель ИИ-преподавателя справа поверх страницы (на телефоне — на весь экран). Закрывается
 	// крестиком, щелчком мимо и Esc. Чат внутри создаётся заново при каждом открытии.
+	/**
+	 * Переносит узел в <body>. Шапка фильма с трейлером растянута через transform, а у такого
+	 * родителя `position: fixed` считается от него, а не от окна: панель оказывалась урезана
+	 * размером шапки. В <body> она снова на весь экран, как и везде.
+	 */
+	function portal(node: HTMLElement) {
+		document.body.appendChild(node);
+		return { destroy: () => node.remove() };
+	}
+
 	let {
 		open = $bindable(false),
 		slug,
@@ -27,7 +38,13 @@
 
 {#if open}
 	<div
-		class="fixed inset-0 z-[80] flex justify-end"
+		use:portal
+		class={[
+			'fixed inset-x-0 top-16 bottom-0 z-[80] flex justify-end',
+			// Панель чата лежит вне слоя страницы и рисуется поверх: без отступа она закрывала правый
+			// край ИИ-панели вместе с кнопками. Отступ — ширина панели чата (свёрнутой или нет).
+			chat.collapsed ? 'lg:pr-16' : 'lg:pr-80'
+		]}
 		role="dialog"
 		aria-modal="true"
 		aria-label="ИИ-преподаватель"

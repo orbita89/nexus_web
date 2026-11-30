@@ -227,57 +227,152 @@
 			void send();
 		}
 	}
+	/** Открыт ли список обсуждений в шапке. */
+	let menu = $state(false);
 </script>
 
+<svelte:window
+	onclick={(e) => {
+		if (menu && !(e.target as Element).closest('[data-threads]')) menu = false;
+	}}
+	onkeydown={(e) => e.key === 'Escape' && (menu = false)}
+/>
 <div class="flex h-full min-h-0 flex-col">
-	<div class="flex flex-wrap items-center gap-2 border-b border-base-300 p-2">
-		<select
-			class="select min-w-0 flex-1 select-sm"
-			aria-label="Обсуждение"
-			value={current ?? ''}
-			disabled={busy || loading}
-			onchange={(e) => open(e.currentTarget.value || null)}
-		>
-			<option value="">Новое обсуждение</option>
-			{#each threads as t (t.id)}
-				<option value={t.id}>{t.title}</option>
-			{/each}
-		</select>
+	<!-- Шапка чата: слева — какое обсуждение открыто (нажать — список), справа два понятных значка:
+	     «+» начать новое и «×» удалить это. Список — свой, а не системный: родной выпадающий
+	     список браузера выбивается из оформления и не оставляет места подсказкам. -->
+	{#if threads.length || current}
+	<div class="flex items-center gap-1 border-b border-base-300 px-3 py-1">
+		<div class="relative flex min-w-0 flex-1 items-center gap-2" data-threads>
+			<button
+				type="button"
+				class={[
+					'flex size-8 shrink-0 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-base-content/40 focus-visible:outline-none disabled:opacity-40',
+					menu
+						? 'bg-base-content/10 text-base-content'
+						: 'text-base-content/60 hover:bg-base-200 hover:text-base-content'
+				]}
+				aria-haspopup="listbox"
+				aria-expanded={menu}
+				disabled={busy || loading}
+				title="Мои обсуждения"
+				aria-label="Мои обсуждения"
+				onclick={() => (menu = !menu)}
+			>
+				<svg
+					class="size-[1.1rem]"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path
+						d="M12 7v5l3 2"
+					/></svg
+				>
+			</button>
+			<span class="min-w-0 flex-1 truncate text-sm">
+				{#if current}<span class="font-semibold">{threads.find((t) => t.id === current)?.title}</span
+					>{:else}<span class="text-base-content/50">История обсуждений</span>{/if}
+			</span>
+			{#if menu}
+				<ul
+					class="absolute top-full left-0 z-20 mt-2 max-h-72 w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-box border border-base-300 bg-base-200 p-1 shadow-2xl"
+					role="listbox"
+					aria-label="Обсуждения"
+				>
+					{#each [{ id: '', title: 'Новое обсуждение' }, ...threads] as t (t.id)}
+						{@const active = (current ?? '') === t.id}
+						<li role="option" aria-selected={active}>
+							<button
+								type="button"
+								class={[
+									'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-base-content/10',
+									active && 'bg-base-content/10'
+								]}
+								onclick={() => {
+									menu = false;
+									open(t.id || null);
+								}}
+							>
+								<span class="min-w-0 flex-1 truncate">{t.title}</span>
+								{#if active}<span class="size-1.5 shrink-0 rounded-full bg-base-content/70"></span>{/if}
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
 		{#if current}
 			<button
 				type="button"
-				class="btn btn-ghost btn-sm"
+				class="flex size-8 shrink-0 items-center justify-center rounded-full text-base-content/60 transition hover:bg-base-200 hover:text-base-content disabled:opacity-40"
 				disabled={busy}
-				title="Удалить обсуждение"
-				onclick={remove}>Удалить</button
+				title="Новое обсуждение"
+				aria-label="Новое обсуждение"
+				onclick={() => open(null)}
 			>
+				<svg
+					class="size-4"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+				>
+			</button>
+			<button
+				type="button"
+				class="flex size-8 shrink-0 items-center justify-center rounded-full text-base-content/60 transition hover:bg-error/15 hover:text-error disabled:opacity-40"
+				disabled={busy}
+				title="Удалить это обсуждение"
+				aria-label="Удалить это обсуждение"
+				onclick={remove}
+			>
+				<svg
+					class="size-4"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg
+				>
+			</button>
 		{/if}
 	</div>
+	{/if}
 
 	<div bind:this={list} class="min-h-0 flex-1 overflow-y-auto p-3" aria-live="polite">
 		{#if loading}
 			<div class="flex justify-center py-10"><span class="loading loading-spinner"></span></div>
 		{:else if !messages.length && !streaming}
-			<p class="mb-3 text-sm text-base-content/60">
-				{COPY[target].intro} Ответы — по вашему ключу ИИ, видны только вам.
-			</p>
 			{#if !quote}
 				<div class="flex flex-wrap gap-2">
 					{#each SUGGESTIONS as s (s)}
-						<button type="button" class="btn btn-sm" disabled={busy} onclick={() => send(s)}
+						<button
+							type="button"
+							class="rounded-full border border-base-content/15 px-3.5 py-1.5 text-sm transition hover:border-base-content/40 hover:bg-base-content/5 disabled:opacity-50"
+							disabled={busy}
+							onclick={() => send(s)}
 							>{s}</button
 						>
 					{/each}
 				</div>
 			{/if}
 		{/if}
-		<ul class="flex flex-col gap-3">
+		<ul class="flex flex-col gap-4">
 			{#each messages as m (m.id)}
 				<li class={['flex', m.role === 'user' ? 'justify-end' : 'justify-start']}>
 					<div
 						class={[
-							'max-w-[85%] rounded-box px-3 py-2 text-sm',
-							m.role === 'user' ? 'bg-primary/15' : 'bg-base-200'
+							'max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
+							m.role === 'user'
+								? 'rounded-br-md bg-base-content/10 ring-1 ring-base-content/10'
+								: 'rounded-bl-md bg-base-200/80 ring-1 ring-base-content/5'
 						]}
 					>
 						{#if m.quote}
@@ -298,7 +393,9 @@
 			{/each}
 			{#if busy}
 				<li class="flex justify-start">
-					<div class="max-w-[85%] rounded-box bg-base-200 px-3 py-2 text-sm">
+					<div
+						class="max-w-[88%] rounded-2xl rounded-bl-md bg-base-200/80 px-4 py-2.5 text-sm leading-relaxed ring-1 ring-base-content/5"
+					>
 						{#if streaming}<Markdown text={streaming} />{:else}<span
 								class="loading loading-xs loading-dots"
 							></span>{/if}
@@ -321,7 +418,7 @@
 	{/if}
 
 	<form
-		class="flex flex-col gap-2 border-t border-base-300 p-2"
+		class="flex flex-col gap-2 border-t border-base-300 p-3"
 		onsubmit={(e) => {
 			e.preventDefault();
 			void send();
@@ -342,27 +439,54 @@
 				{/if}
 			</div>
 		{/if}
-		<div class="flex items-end gap-2">
+		<!-- Поле и отправка — одна капсула: кнопка внутри поля, справа, круглая. Стоп на её месте. -->
+		<div
+			class="flex items-end gap-2 rounded-3xl bg-base-200/70 p-1.5 pl-4 ring-1 ring-base-content/10 transition focus-within:ring-base-content/30"
+		>
 			<textarea
-				class="textarea min-h-10 flex-1 textarea-sm"
-				rows="2"
+				class="max-h-40 min-h-10 flex-1 resize-none self-center border-0 bg-transparent py-2 text-sm outline-none placeholder:text-base-content/40"
+				rows="1"
 				maxlength="2000"
 				placeholder={quote ? 'Что непонятно в этом фрагменте?' : COPY[target].placeholder}
 				bind:value={text}
 				onkeydown={onKeydown}
 				disabled={loading}></textarea>
 			{#if busy}
-				<button type="button" class="btn btn-sm" onclick={() => controller?.abort()}>Стоп</button>
+				<button
+					type="button"
+					class="flex size-10 shrink-0 items-center justify-center rounded-full bg-base-content/15 transition hover:bg-base-content/25"
+					aria-label="Остановить"
+					onclick={() => controller?.abort()}
+				>
+					<span class="size-3 rounded-[3px] bg-base-content"></span>
+				</button>
 			{:else}
-				<button class="btn btn-primary btn-sm" disabled={!text.trim() || loading}>Спросить</button>
+				<button
+					class="flex size-10 shrink-0 items-center justify-center rounded-full bg-base-content text-base-100 transition hover:bg-base-content/85 disabled:bg-base-content/10 disabled:text-base-content/30"
+					disabled={!text.trim() || loading}
+					aria-label="Спросить"
+				>
+					<svg
+						class="size-5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg
+					>
+				</button>
 			{/if}
 		</div>
-		{#if thread}
-			<p class="text-right text-[0.7rem] text-base-content/40">
+		<p class="text-right text-[0.7rem] text-base-content/40">
+			{#if thread}
 				токенов: {thread.tokens_in.toLocaleString('ru')} вход · {thread.tokens_out.toLocaleString(
 					'ru'
 				)} ответ
-			</p>
-		{/if}
+			{:else}
+				Ответы по вашему ключу ИИ — видны только вам
+			{/if}
+		</p>
 	</form>
 </div>

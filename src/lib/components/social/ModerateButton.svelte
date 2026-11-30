@@ -5,12 +5,15 @@
 	let {
 		label,
 		question,
-		action
+		action,
+		compact = false
 	}: {
 		label: string;
 		question: string;
 		/** Сам запрос; после успеха вызывающий перечитывает данные. */
 		action: () => Promise<unknown>;
+		/** Тихая строчка в ряду действий (как «Ответить»), а не жёлтая кнопка. */
+		compact?: boolean;
 	} = $props();
 
 	let confirming = $state(false);
@@ -38,6 +41,11 @@
 		<button class="btn btn-error btn-xs" onclick={run} disabled={busy}>Да</button>
 		<button class="btn btn-ghost btn-xs" onclick={() => (confirming = false)}>Отмена</button>
 	</span>
+{:else if compact}
+	<button
+		class="inline-flex items-center gap-1 transition-colors hover:text-error"
+		onclick={() => (confirming = true)}>🛡 {label}</button
+	>
 {:else}
 	<button class="btn btn-ghost text-warning btn-xs" onclick={() => (confirming = true)}
 		>🛡 {label}</button
