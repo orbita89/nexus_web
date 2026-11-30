@@ -291,7 +291,7 @@
 	<!-- Информация: на десктопе поверх фона слева снизу, на телефоне — под видео. В полном экране
 	     скрыта (hidden — не {#if}: кнопки внутри живут своей жизнью, не перемонтируем). -->
 	<div
-		class="relative z-10 mx-auto -mt-10 max-w-6xl px-4 md:absolute md:inset-x-0 md:bottom-10 md:mt-0"
+		class="relative z-10 mx-auto -mt-10 max-w-[150rem] px-4 lg:px-8 2xl:px-12 md:absolute md:inset-x-0 md:bottom-10 md:mt-0"
 		hidden={fullscreen}
 	>
 		<div class="max-w-2xl">{@render children()}</div>

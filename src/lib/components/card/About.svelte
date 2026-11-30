@@ -15,7 +15,12 @@
 	const rows = $derived(factsInHero ? [] : aboutRows(entity));
 	const groups = $derived(creditGroups(entity.credits));
 	// В «Создателях» — все причастные: сценаристы, композиторы, монтажёры, авторы, художники и т. д.
-	const creditGroupsForPage = $derived(groups);
+	// У книги автор, а у картины художник уже названы в таблице фактов: второй раз тот же человек
+	// в «Создателях» — дубль. Остаются только те, кого в таблице нет (переводчик, иллюстратор).
+	const DUPLICATED_ROLE: Record<string, string> = { book: 'author', painting: 'artist' };
+	const creditGroupsForPage = $derived(
+		groups.filter((g) => g.role !== DUPLICATED_ROLE[entity.kind])
+	);
 	const title = $derived(aboutTitle(entity.kind));
 	// У сезона оригинальное название — почти всегда то же «Season N»: не показываем.
 	const original = $derived(entity.kind === 'season' ? null : originalTitle(entity));

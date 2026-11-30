@@ -59,7 +59,7 @@
 		aria-label="Разделы страницы"
 	>
 		<!-- Узкий экран листает строку: разделов до семи, в 390 px они не помещаются. -->
-		<ul class="scrollbar-hide mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-2">
+		<ul class="scrollbar-hide mx-auto flex max-w-[150rem] gap-1 overflow-x-auto px-4 lg:px-8 2xl:px-12 py-2">
 			{#each sections as section (section.id)}
 				<li>
 					<a

@@ -79,7 +79,7 @@ const client = () => (session.status === 'authed' ? api : guestApi);
 
 class Chat {
 	/** Свёрнута в полосу с иконками (десктоп). */
-	collapsed = $state(false);
+	collapsed = $state(true);
 	/** Лист открыт (мобильная ширина). */
 	sheet = $state(false);
 	/** Вкладка панели. «Общий» и «Каталог» — сами чаты, «Комнаты» — список. */
@@ -207,7 +207,7 @@ class Chat {
 		this.#restored = true;
 		try {
 			const saved = JSON.parse(localStorage.getItem(STORAGE) ?? '{}');
-			this.collapsed = !!saved.collapsed;
+			this.collapsed = saved.collapsed ?? true;
 			this.topic = topicOf(saved.topic);
 			this.tab = TABS.includes(saved.tab) ? saved.tab : 'catalog';
 			this.listView = saved.list === 'live' ? 'live' : 'mine';

@@ -34,7 +34,7 @@
 		aria-label={label}
 	>
 		{#each entities as entity (entity.id)}
-			<li class={['shrink-0 snap-start', wide ? 'w-40 sm:w-48 lg:w-56' : 'w-32 sm:w-36 lg:w-40']}>
+			<li class={['shrink-0 snap-start', wide ? 'w-40 sm:w-48 lg:w-56' : 'w-32 sm:w-36 lg:w-40 2xl:w-44']}>
 				{#if badges[entity.id]}
 					<span class="mb-1.5 badge badge-ghost badge-sm">{badges[entity.id]}</span>
 				{/if}

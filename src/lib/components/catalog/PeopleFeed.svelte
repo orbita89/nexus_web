@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+	import { whenVisible } from '#lib/utils/when-visible.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { unwrap, errorMessage } from '#lib/api/errors.ts';
@@ -125,7 +126,7 @@
 		{/each}
 	</ul>
 {/if}
-<ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+<ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8 min-[1900px]:grid-cols-10 min-[2400px]:grid-cols-12">
 	{#each podium ? items.slice(3) : items as person (person.id)}
 		<li>{@render card(person)}</li>
 	{/each}
@@ -133,7 +134,10 @@
 
 {#if error}<p class="mt-4 text-sm text-error">{error}</p>{/if}
 {#if !done}
-	<div class="mt-10 flex flex-col items-center gap-2">
+	<div
+		class="mt-10 flex flex-col items-center gap-2"
+		use:whenVisible={{ run: loadMore, off: loading || !!error }}
+	>
 		<button class="btn btn-wide btn-outline" disabled={loading} onclick={loadMore}>
 			{#if loading}<span class="loading loading-xs loading-spinner"></span>{/if}
 			Показать ещё

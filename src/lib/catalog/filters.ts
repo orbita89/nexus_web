@@ -330,7 +330,8 @@ export function readMode(url: UrlLike, f: CatalogFilters, kind?: SchemaEntityKin
 	const text = !!f.q;
 	const all = text ? SEARCH_SORTS : LIST_SORTS;
 	const options = kind === 'book' ? all.filter((s) => BOOK_SORTS.includes(s.value)) : all;
-	const fallback = text ? 'relevance' : DEFAULT_SORT;
+	// Картины по умолчанию — по высокому рейтингу: «рекомендуемые» для них ничего не говорят.
+	const fallback = text ? 'relevance' : kind === 'painting' ? 'top_rated' : DEFAULT_SORT;
 	const sort = options.find((s) => s.value === raw)?.value ?? fallback;
 	return { sort, options, fallback };
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { whenVisible } from '#lib/utils/when-visible.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { errorMessage } from '#lib/api/errors.ts';
@@ -211,7 +212,7 @@
 		<!-- Стена картин: «Показать ещё» дописывает холсты, уже показанные не переезжают. -->
 		<ArtWall items={site} key={(entity) => entity.id} {tile} />
 	{:else}
-		<ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+		<ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8 min-[1900px]:grid-cols-10 min-[2400px]:grid-cols-12">
 			{#each site as entity (entity.id)}
 				<li>{@render tile(entity)}</li>
 			{/each}
@@ -226,7 +227,10 @@
 
 {#if error}<p class="mt-4 text-sm text-error">{error}</p>{/if}
 {#if canMore}
-	<div class="mt-8 flex justify-center">
+	<div
+		class="mt-8 flex justify-center"
+		use:whenVisible={{ run: loadMore, off: loading || !!error }}
+	>
 		<button class="btn btn-wide btn-outline" disabled={loading} onclick={loadMore}>
 			{#if loading}<span class="loading loading-xs loading-spinner"></span>{/if}
 			Показать ещё

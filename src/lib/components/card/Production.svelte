@@ -84,7 +84,7 @@
 						{#if studio.href}
 							<a
 								href={studio.href}
-								class="badge h-auto min-h-6 gap-1.5 border-base-300 bg-base-100 py-0.5 transition-colors hover:border-primary hover:text-primary"
+								class="inline-flex items-center gap-1.5 rounded-box border border-base-300 bg-base-100 px-2.5 py-1 text-xs leading-snug transition-colors hover:border-primary hover:text-primary"
 								aria-busy={opening}
 							>
 								{#if opening}
@@ -95,7 +95,10 @@
 								{studio.name}
 							</a>
 						{:else}
-							<span class="badge border-base-300 bg-base-100">{studio.name}</span>
+							<span
+								class="inline-flex rounded-box border border-base-300 bg-base-100 px-2.5 py-1 text-xs leading-snug"
+								>{studio.name}</span
+							>
 						{/if}
 					</li>
 				{/each}

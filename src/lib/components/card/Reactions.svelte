@@ -142,7 +142,7 @@
 			</button>
 			{#if open}
 				<div
-					class="absolute top-full right-0 z-30 mt-2 grid w-64 max-w-[calc(100vw-2rem)] grid-cols-6 gap-1 rounded-box border border-base-300 bg-base-200 p-2 shadow-xl"
+					class="absolute top-full left-0 z-30 md:right-0 md:left-auto mt-2 grid w-64 max-w-[calc(100vw-2rem)] grid-cols-6 gap-1 rounded-box border border-base-300 bg-base-200 p-2 shadow-xl"
 					role="group"
 					aria-label="Выбор реакции"
 				>

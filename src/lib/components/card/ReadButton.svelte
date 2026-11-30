@@ -1,16 +1,20 @@
 <script lang="ts">
 	import { session } from '#lib/auth/session.svelte.ts';
-	import { readAccess } from '#lib/reader/access.ts';
+	import { READER_ROLES } from '#lib/reader/access.ts';
 	import { loginUrl } from '#lib/utils/redirect.ts';
 	import { HERO_GLASS } from './buttons.ts';
 
 	// «Читать» на карточке книги. Страница статическая и одна для всех: в HTML — только «есть файл»
 	// и «публичная»; что показать этому читателю (открыть, войти, по приглашению), решается в
 	// браузере после гидрации. Защита — на сервере: читалка всё равно получит 401/403 и покажет его.
-	let { slug, publicRead }: { slug: string; publicRead: boolean } = $props();
+	let { slug }: { slug: string; publicRead?: boolean } = $props();
 
 	const href = $derived(`/books/${slug}/read`);
-	const access = $derived(readAccess(publicRead, session.status, session.user?.role));
+	// Кнопку видят только админ и подписчик (vip): остальным — ни «Войдите», ни «Доступ по
+	// приглашению», просто нет кнопки. Страница статическая, поэтому до гидрации её нет у всех.
+	const allowed = $derived(
+		session.status === 'authed' && !!session.user?.role && READER_ROLES.includes(session.user.role)
+	);
 </script>
 
 {#snippet book()}
@@ -29,19 +33,6 @@
 	>
 {/snippet}
 
-{#if access === 'login'}
-	<a
-		href={loginUrl({ pathname: href, search: '' })}
-		class={HERO_GLASS}
-		title="Войдите, чтобы читать"
-	>
-		{@render book()} Читать
-	</a>
-{:else if access === 'invite'}
-	<button type="button" class={HERO_GLASS} disabled title="Доступ по приглашению">
-		{@render book()} Доступ по приглашению
-	</button>
-{:else}
-	<!-- read и wait: ссылка рабочая сразу — сервер сам проверит доступ. -->
+{#if allowed}
 	<a {href} class={HERO_GLASS} data-sveltekit-preload-data="off">{@render book()} Читать</a>
 {/if}

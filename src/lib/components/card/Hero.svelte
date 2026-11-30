@@ -136,8 +136,7 @@
 	     кнопки под ним. Щелчок открывает её во весь экран с увеличением — в исходном разрешении,
 	     если оно есть: по обложке выдачи второй шаг увеличения уже расплывается. -->
 	<section aria-label="Шапка: {entity.title}" class="mb-12">
-		<!-- Листание холстов: следующая картина того ряда, из которого сюда пришли. Холст лежит
-		     внутри ArtNav, между стрелками, — они стоят в полях и не закрывают живопись. -->
+		<!-- Листание холстов: следующая картина того ряда, из которого сюда пришли. Стрелки — парой под холстом, не в его полях. -->
 		<ArtNav slug={entity.slug} {similar}>
 			<ArtViewer
 				src={canvas?.src ?? entity.cover_url}
@@ -154,40 +153,36 @@
 					class="mx-auto max-h-[72vh] w-auto max-w-full rounded-box shadow-xl ring-1 ring-base-content/5"
 				/>
 			</ArtViewer>
-		</ArtNav>
-
-		<!-- Панель под холстом — одна стеклянная капсула, а не ряд разнокалиберных кнопок: это
-		     подпись у рамы, она не должна спорить с картиной. -->
-		<div
-			class="mx-auto mt-4 flex w-fit items-center gap-1 rounded-full bg-base-200/70 p-1 ring-1 ring-base-content/10 backdrop-blur-md"
-		>
-			<button
-				type="button"
-				class="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition hover:bg-base-100 hover:text-primary"
-				onclick={() => (openCrop = WHOLE_CANVAS)}
-			>
-				<svg
-					class="size-4"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
+			{#snippet tools()}
+				<button
+					type="button"
+					class="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-base-100 hover:text-primary sm:px-4"
+					aria-label="Во весь экран"
+					onclick={() => (openCrop = WHOLE_CANVAS)}
 				>
-					<path
-						d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2 2v-3M16 21h3a2 2 0 0 0 2-2v-3"
-					/>
-				</svg>
-				Во весь экран
-			</button>
-			{#if size}
-				<!-- Размер холста — не украшение: «Ночной дозор» 363 × 437 см, и без этой строчки
-				     он на экране такой же, как миниатюра. -->
-				<span class="px-3 text-xs text-base-content/50 tabular-nums">{size}</span>
-			{/if}
-		</div>
+					<svg
+						class="size-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path
+							d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2 2v-3M16 21h3a2 2 0 0 0 2-2v-3"
+						/>
+					</svg>
+					<span class="max-sm:hidden">Во весь экран</span>
+				</button>
+				{#if size}
+					<!-- Размер холста — не украшение: «Ночной дозор» 363 × 437 см, и без этой строчки
+					     он на экране такой же, как миниатюра. На телефоне прячем: там не хватает места. -->
+					<span class="px-2 text-xs text-base-content/50 tabular-nums max-sm:hidden">{size}</span>
+				{/if}
+			{/snippet}
+		</ArtNav>
 
 		<div class="mx-auto mt-6 max-w-2xl">{@render content()}</div>
 	</section>

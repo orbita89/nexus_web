@@ -79,7 +79,7 @@
 		></div>
 	</div>
 
-	<div class="relative mx-auto w-full max-w-6xl px-4">
+	<div class="relative mx-auto w-full max-w-[150rem] px-4 lg:px-8 2xl:px-12">
 		<h1
 			class="max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(9,9,11,0.6)] sm:text-5xl lg:text-6xl"
 		>
@@ -196,7 +196,7 @@
 	<section
 		class="relative mx-[calc(50%-50cqw)] mb-10 w-[100cqw] border-y border-base-300 bg-base-200/40 py-10"
 	>
-		<div class="mx-auto w-full max-w-6xl px-4">
+		<div class="mx-auto w-full max-w-[150rem] px-4 lg:px-8 2xl:px-12">
 			{#if data.people.length}
 				<section class="mb-10" aria-labelledby="people">
 					<div class="mb-3 flex items-baseline justify-between gap-4">

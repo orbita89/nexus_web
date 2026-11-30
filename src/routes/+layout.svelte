@@ -81,7 +81,7 @@
 		class="embers pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(34%_26%_at_88%_34%,rgba(200,38,48,0.1),transparent_70%),radial-gradient(28%_22%_at_16%_58%,rgba(186,32,46,0.07),transparent_70%)]"
 		aria-hidden="true"
 	></div>
-	<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+	<main class="mx-auto w-full max-w-[150rem] flex-1 px-4 lg:px-8 2xl:px-12 py-6">
 		<!-- Баннеры по пути страницы (+layout.server.ts); в админке не показываем. -->
 		{#if !isAdmin && !reading}
 			<BannerCarousel banners={data.banners} />
@@ -92,7 +92,7 @@
 		<!-- Футер — последний экран страницы, а не строка ссылок: три колонки по смыслу
 		     (каталог, сообщество, о проекте) и копирайт отдельной строкой. -->
 		<footer class="mt-10 border-t border-base-300 bg-base-200/40">
-			<div class="mx-auto w-full max-w-6xl px-4 py-10">
+			<div class="mx-auto w-full max-w-[150rem] px-4 lg:px-8 2xl:px-12 py-10">
 				<div class="flex flex-col gap-8 sm:flex-row sm:justify-between">
 					<div class="max-w-xs">
 						<a

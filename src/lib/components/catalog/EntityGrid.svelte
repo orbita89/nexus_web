@@ -44,7 +44,7 @@
 	<!-- Стена картин: колонки собираются сами, холсты не переезжают при догрузке. -->
 	<ArtWall items={entities} key={(entity) => entity.id} {tile} />
 {:else}
-	<ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+	<ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8 min-[1900px]:grid-cols-10 min-[2400px]:grid-cols-12">
 		{#each entities as entity (entity.id)}
 			<li>{@render tile(entity)}</li>
 		{/each}

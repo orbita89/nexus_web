@@ -12,17 +12,19 @@
 	// Ряд кончился или его нет (прямой заход) — идут похожие, кончились и они — случайная картина:
 	// «следующая» есть всегда. Адреса чистые: параметры ряда живут в sessionStorage (row.ts).
 	//
-	// Холст приходит сюда снипетом: стрелки стоят по его сторонам, в полях страницы, и не лежат
-	// на живописи. Кнопка поверх лица — последнее, что нужно сайту о картинах.
+	// Холст приходит сюда снипетом: стрелки стоят под ним и не лежат на живописи. Кнопка поверх лица — последнее, что нужно сайту о картинах.
 	let {
 		slug,
 		similar: baked,
-		children
+		children,
+		tools
 	}: {
 		slug: string;
 		/** Похожие из статики страницы; нет — спрашиваем в браузере. */
 		similar?: SchemaEntitySummary[];
 		children: import('svelte').Snippet;
+		/** Середина панели под холстом: «Во весь экран» и размер. Стрелки встают по её краям. */
+		tools?: import('svelte').Snippet;
 	} = $props();
 
 	const SIMILAR = 12;
@@ -113,25 +115,33 @@
 	}}
 />
 
-<!-- Листание — в полях по сторонам холста, как таблички у рамы: слева предыдущая работа, справа
-     следующая. Подписи не нужны, стрелка и так понятна, а строка «Следующая ›» под картиной
-     забирала внимание у неё же. Нет соседа — на его месте пустое место той же ширины, иначе
-     холст прыгал бы вбок на краях ряда. -->
+<!-- Одна стеклянная капсула под холстом: ‹ [Во весь экран · размер] ›. Стрелки на одном уровне с
+     кнопкой просмотра, а не отдельным рядом: по высоте теряем один ряд, а не два. Нет соседа —
+     стрелка гаснет на своём месте, чтобы капсула не прыгала на краях ряда. -->
 {#snippet arrow(href: string | null, label: string, glyph: string)}
 	{#if href}
 		<a
 			{href}
 			aria-label={label}
-			class="flex size-11 shrink-0 items-center justify-center rounded-full bg-base-200/70 text-xl text-base-content/70 ring-1 ring-base-content/10 transition hover:bg-base-200 hover:text-primary"
+			class="flex size-9 items-center justify-center rounded-full text-lg leading-none text-base-content/70 transition hover:bg-base-100 hover:text-primary"
 			>{glyph}</a
 		>
 	{:else}
-		<span class="size-11 shrink-0" aria-hidden="true"></span>
+		<span
+			class="flex size-9 items-center justify-center text-lg leading-none text-base-content/20"
+			aria-hidden="true">{glyph}</span
+		>
 	{/if}
 {/snippet}
 
-<div class="flex items-center justify-center gap-2 sm:gap-5">
-	{@render arrow(prevHref, 'Предыдущая картина', '‹')}
+<div>
 	<div class="min-w-0">{@render children()}</div>
-	{@render arrow(nextHref, 'Следующая картина', '›')}
+	<nav
+		class="mx-auto mt-4 flex w-fit items-center gap-1 rounded-full bg-base-200/70 p-1 ring-1 ring-base-content/10 backdrop-blur-md"
+		aria-label="Картина"
+	>
+		{@render arrow(prevHref, 'Предыдущая картина', '‹')}
+		{@render tools?.()}
+		{@render arrow(nextHref, 'Следующая картина', '›')}
+	</nav>
 </div>

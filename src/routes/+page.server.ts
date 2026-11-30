@@ -49,7 +49,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 			KINDS.map(async (k) => ({
 				...k,
 				result: await settle(
-					listPage(api, {}, { kind: k.kind, sort: DEFAULT_SORT, limit: STRIP_SIZE })
+					listPage(api, {}, { kind: k.kind, sort: k.kind === 'painting' ? 'top_rated' : DEFAULT_SORT, limit: STRIP_SIZE })
 				)
 			}))
 		),
