@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { errorMessage, unwrap } from '#lib/api/errors.ts';
 	import type { SchemaTargetComment } from '#lib/api/generated/social.ts';
@@ -32,6 +33,10 @@
 
 	let items = $state<SchemaTargetComment[]>([]);
 	let total = $state<number | null>(null);
+	/** Смещение первого загруженного: бэкенд отдаёт старые первыми, а нам нужны новые — грузим с хвоста. */
+	let start = $state(0);
+	/** Подставленное при «Ответить» имя адресата. */
+	let lastMention = '';
 	let loading = $state(false);
 	let loadError = $state('');
 	let draft = $state('');
@@ -75,10 +80,17 @@
 		loading = true;
 		let stale = false;
 		fetchPage(current, 0, PAGE)
-			.then((result) => {
+			.then(async (result) => {
+				let offset = 0;
+				// Комментариев больше страницы — новые лежат в хвосте: берём его.
+				if (result.total > PAGE) {
+					offset = result.total - PAGE;
+					result = await fetchPage(current, offset, PAGE);
+				}
 				if (stale) return;
 				items = result.items;
 				total = result.total;
+				start = offset;
 			})
 			.catch((e) => !stale && (loadError = errorMessage(e)))
 			.finally(() => !stale && (loading = false));
@@ -87,14 +99,17 @@
 		};
 	});
 
+	/** Ещё более ранние комментарии: страница левее уже загруженного. */
 	async function more() {
 		loading = true;
 		loadError = '';
 		try {
-			const result = await fetchPage(target, items.length, PAGE);
+			const offset = Math.max(0, start - PAGE);
+			const result = await fetchPage(target, offset, start - offset);
 			const seen = new Set(items.map((c) => c.id));
-			items = [...items, ...result.items.filter((c) => !seen.has(c.id))];
+			items = [...result.items.filter((c) => !seen.has(c.id)), ...items];
 			total = result.total;
+			start = offset;
 		} catch (e) {
 			loadError = errorMessage(e);
 		} finally {
@@ -102,7 +117,8 @@
 		}
 	}
 
-	const threads = $derived(threadComments(items));
+	// Новые ветки сверху; ответы внутри ветки — по порядку, как в переписке.
+	const threads = $derived(threadComments(items).toReversed());
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -120,6 +136,7 @@
 			items = [...items, comment];
 			total = (total ?? 0) + 1;
 			draft = '';
+			lastMention = '';
 			replyTo = null;
 		} catch (e) {
 			error = errorMessage(e);
@@ -144,81 +161,180 @@
 		}
 	}
 
+	/** Ответ начинается с имени адресата («Антон Гусев, привет!») — его подсвечиваем в тексте. */
+	function addresseeOf(body: string): string | null {
+		for (const c of items) {
+			const name = displayName(c.author);
+			if (body.startsWith(`${name},`)) return name;
+		}
+		return null;
+	}
+
 	function reply(comment: SchemaTargetComment) {
 		replyTo = comment;
-		document.getElementById(`comment-field-${slug}`)?.focus();
+		error = '';
+		// Имя адресата сразу в поле: в ветке видно, кому именно отвечают.
+		const mention = `${displayName(comment.author)}, `;
+		if (!draft.trim() || draft === lastMention) draft = mention;
+		lastMention = mention;
+		void tick().then(() => document.getElementById(`comment-field-${slug}`)?.focus());
+	}
+
+	function cancelReply() {
+		if (draft === lastMention) draft = '';
+		replyTo = null;
 	}
 </script>
 
-{#snippet item(comment: SchemaTargetComment)}
+{#snippet item(comment: SchemaTargetComment, isReply: boolean)}
 	{@const own = session.user?.id === comment.author.id}
+	{@const addressee = isReply ? addresseeOf(comment.body) : null}
 	<div class="flex gap-2.5">
-		<Avatar user={comment.author} size="w-8" />
+		<Avatar user={comment.author} size={isReply ? 'w-7' : 'w-9'} />
 		<div class="min-w-0 flex-1 text-sm">
-			<p class="flex flex-wrap items-baseline gap-x-2">
-				<a href="/u/{comment.author.username}" class="font-semibold hover:text-primary"
-					>{displayName(comment.author)}</a
+			<p class="flex items-baseline justify-between gap-x-3">
+				<a
+					href="/u/{comment.author.username}"
+					class="min-w-0 truncate font-semibold hover:text-primary">{displayName(comment.author)}</a
 				>
-				<span class="text-xs text-base-content/40"><TimeAgo iso={comment.created_at} /></span>
+				<span class="shrink-0 text-xs text-base-content/40"><TimeAgo iso={comment.created_at} /></span>
+			</p>
+			<p class="mt-0.5 leading-relaxed break-words whitespace-pre-line text-base-content/85">
+				{#if addressee}<span class="font-semibold text-base-content">{addressee}</span>{comment.body.slice(
+						addressee.length
+					)}{:else}{comment.body}{/if}
+			</p>
+			<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/45">
 				{#if session.status === 'authed'}
-					<button
-						class="text-xs text-base-content/40 hover:text-primary"
-						onclick={() => reply(comment)}>Ответить</button
+					<button class="transition-colors hover:text-base-content" onclick={() => reply(comment)}
+						>Ответить</button
 					>
 				{/if}
 				{#if own}
 					<button
-						class="text-xs text-base-content/40 hover:text-error"
+						class="transition-colors hover:text-error"
 						onclick={() => removeOwn(comment.id)}>Удалить</button
 					>
+				{:else if session.user?.role === 'admin'}
+					<ModerateButton
+						compact
+						label="Удалить"
+						question="Удалить комментарий?"
+						action={async () => {
+							await unwrap(
+								api.social.DELETE('/api/v1/social/admin/comments/{id}', {
+									params: { path: { id: comment.id } }
+								})
+							);
+							removed(comment.id);
+						}}
+					/>
 				{/if}
 			</p>
-			<p class="whitespace-pre-line text-base-content/85">{comment.body}</p>
-			{#if !own && session.user?.role === 'admin'}
-				<ModerateButton
-					label="Удалить комментарий"
-					question="Удалить комментарий?"
-					action={async () => {
-						await unwrap(
-							api.social.DELETE('/api/v1/social/admin/comments/{id}', {
-								params: { path: { id: comment.id } }
-							})
-						);
-						removed(comment.id);
-					}}
-				/>
-			{/if}
 		</div>
 	</div>
 {/snippet}
 
-<div bind:this={root} class="flex max-w-3xl flex-col gap-4">
+{#snippet composer()}
+	<form class="flex flex-col gap-2" onsubmit={submit}>
+		{#if replyTo}
+			<p class="flex items-center gap-2 px-1 text-xs text-base-content/55">
+				Ответ для <span class="font-semibold">{displayName(replyTo.author)}</span>
+				<button
+					type="button"
+					class="transition-colors hover:text-base-content"
+					aria-label="Отменить ответ"
+					onclick={cancelReply}>✕</button
+				>
+			</p>
+		{/if}
+		<label class="sr-only" for="comment-field-{slug}">Ваш комментарий</label>
+		<div
+			class="flex items-end gap-2 rounded-3xl bg-base-200/70 p-1.5 pl-5 ring-1 ring-base-content/10 transition focus-within:ring-base-content/30"
+		>
+			<textarea
+				id="comment-field-{slug}"
+				class="max-h-48 min-h-10 flex-1 resize-none self-center border-0 bg-transparent py-2 text-sm outline-none placeholder:text-base-content/40"
+				rows="1"
+				placeholder={replyTo ? 'Ваш ответ…' : 'Напишите комментарий…'}
+				maxlength={COMMENT_BODY_LIMIT}
+				disabled={busy}
+				bind:value={draft}
+				onkeydown={(e) => {
+					// Enter отправляет, Shift+Enter — новая строка.
+					if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+						e.preventDefault();
+						e.currentTarget.form?.requestSubmit();
+					}
+				}}
+			></textarea>
+			<button
+				class="flex size-10 shrink-0 items-center justify-center rounded-full bg-base-content text-base-100 transition hover:bg-base-content/85 disabled:bg-base-content/10 disabled:text-base-content/30"
+				disabled={busy || !draft.trim()}
+				aria-label="Отправить"
+			>
+				<svg
+					class="size-5"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg
+				>
+			</button>
+		</div>
+		{#if error}<p role="alert" class="px-1 text-xs text-error">{error}</p>{/if}
+	</form>
+{/snippet}
+
+<div bind:this={root} class="flex flex-col gap-4">
+	<!-- Поле — сверху: под длинным списком его пришлось бы искать внизу. Пока отвечаете, оно
+	     открывается в самой ветке. -->
+	{#if session.status === 'guest'}
+		<a
+			href={loginUrl(page.url)}
+			class="block rounded-2xl bg-base-200/60 px-5 py-4 text-sm text-base-content/60 ring-1 ring-base-content/5 transition hover:text-base-content"
+			>Войдите, чтобы комментировать →</a
+		>
+	{:else if session.status === 'authed' && !replyTo}
+		{@render composer()}
+	{/if}
+
 	{#if threads.length}
-		<ul class="flex flex-col gap-4" aria-label="Комментарии">
+		<ul class="flex flex-col gap-2" aria-label="Комментарии">
 			{#each threads as thread (thread.root.id)}
-				<li>
-					{@render item(thread.root)}
+				<li class="rounded-2xl bg-base-200/50 p-3 ring-1 ring-base-content/5 sm:p-4">
+					{@render item(thread.root, false)}
 					{#if thread.replies.length}
-						<ul class="mt-3 flex flex-col gap-3 border-l-2 border-base-content/10 pl-4 sm:ml-10">
+						<ul class="mt-3 ml-4 flex flex-col gap-3 border-l border-base-content/10 pl-4 sm:ml-5">
 							{#each thread.replies as child (child.id)}
-								<li>{@render item(child)}</li>
+								<li>{@render item(child, true)}</li>
 							{/each}
 						</ul>
+					{/if}
+					{#if session.status === 'authed' && replyTo && (replyTo.id === thread.root.id || replyTo.parent_id === thread.root.id)}
+						<div class="mt-3 ml-4 border-l border-base-content/10 pl-4 sm:ml-5">
+							{@render composer()}
+						</div>
 					{/if}
 				</li>
 			{/each}
 		</ul>
-		{#if total !== null && items.length < total}
+		{#if start > 0}
 			<button
-				class="self-start text-sm text-base-content/55 hover:text-primary"
+				class="mx-auto block rounded-full px-5 py-2 text-sm text-base-content/60 ring-1 ring-base-content/10 transition hover:bg-base-content/5 hover:text-base-content disabled:opacity-50"
 				disabled={loading}
 				onclick={more}>Показать ещё</button
 			>
 		{/if}
 	{:else if loading || !near}
-		<div class="h-20 skeleton" aria-label="Загрузка комментариев"></div>
+		<div class="h-24 skeleton rounded-2xl" aria-label="Загрузка комментариев"></div>
 	{:else if total === 0}
-		<p class="text-sm text-base-content/40">Комментариев пока нет. Будьте первым.</p>
+		<p class="rounded-2xl bg-base-200/40 px-5 py-8 text-center text-sm text-base-content/45">
+			Комментариев пока нет — напишите первым.
+		</p>
 	{/if}
 
 	{#if loadError}
@@ -226,35 +342,5 @@
 			{loadError}
 			<button class="link" onclick={() => attempt++}>Повторить</button>
 		</p>
-	{/if}
-
-	{#if session.status === 'guest'}
-		<a href={loginUrl(page.url)} class="text-sm text-base-content/50 hover:text-primary"
-			>Войдите, чтобы комментировать</a
-		>
-	{:else if session.status === 'authed'}
-		<form class="flex flex-col gap-2" onsubmit={submit}>
-			{#if replyTo}
-				<p class="flex items-center gap-2 text-xs text-base-content/60">
-					<span>В ответ @{replyTo.author.username}</span>
-					<button type="button" class="link" onclick={() => (replyTo = null)}>отменить</button>
-				</p>
-			{/if}
-			<div class="flex items-center gap-2">
-				<label class="sr-only" for="comment-field-{slug}">Ваш комментарий</label>
-				<input
-					id="comment-field-{slug}"
-					class="input min-w-0 flex-1 rounded-full bg-base-100 input-sm"
-					placeholder="Ваш комментарий…"
-					maxlength={COMMENT_BODY_LIMIT}
-					disabled={busy}
-					bind:value={draft}
-				/>
-				<button class="btn rounded-full btn-primary btn-sm" disabled={busy || !draft.trim()}
-					>Отправить</button
-				>
-			</div>
-			{#if error}<p role="alert" class="text-xs text-error">{error}</p>{/if}
-		</form>
 	{/if}
 </div>
