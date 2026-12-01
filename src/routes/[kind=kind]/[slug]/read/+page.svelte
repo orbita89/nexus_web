@@ -41,6 +41,14 @@
 	let total = $state<number | null>(null);
 	let fraction = $state(0);
 	let chapter = $state('');
+	/** Лента: номер главы и край прокрутки — для плашек «Следующая/Предыдущая глава». */
+	let sectionIndex = $state(0);
+	let atTop = $state(false);
+	let atBottom = $state(false);
+	/** Лента: насколько «дотянули» за край главы (−1…1); на ±1 — переход в соседнюю главу. */
+	let pull = $state(0);
+	/** Смена главы в ленте: 1 — уходим вниз, −1 — вверх, 0 — на месте. */
+	let turning = $state<0 | 1 | -1>(0);
 	let currentHref = $state('');
 	let toc = $state<TocItem[]>([]);
 	let tocOpen = $state(false);
@@ -75,7 +83,15 @@
 	}
 	let settingsOpen = $state(false);
 
-	let settings = $state<ReaderSettings>({ theme: 'light', fontSize: 100, layout: 'page' });
+	let settings = $state<ReaderSettings>({
+		theme: 'light',
+		fontSize: 100,
+		layout: 'page',
+		autoHide: false
+	});
+	/** Панели видны: всегда, а при `autoHide` — только после нажатия на текст или пока открыто меню. */
+	let barsShown = $state(true);
+	const barsVisible = $derived(!settings.autoHide || barsShown || tocOpen || settingsOpen);
 
 	interface TocItem {
 		label: string;
@@ -86,6 +102,7 @@
 	/** <foliate-view> — без типов: библиотека на чистом JS. */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let view: any = null;
+	let edgesWatched = false;
 
 	const t = $derived(THEMES[settings.theme]);
 	const authed = $derived(session.status === 'authed');
@@ -93,7 +110,6 @@
 		annotations.find((a) => a.kind === 'bookmark' && a.cfi === currentCfi)
 	);
 	const ordered = $derived(marks.inBookOrder(annotations));
-	const scroll = $derived(settings.layout === 'scroll');
 	const percent = $derived(Math.round(fraction * 100));
 	const progress = $derived(total ? Math.min(100, Math.round((loaded / total) * 100)) : null);
 	/** Цвета интерфейса читалки — CSS-переменные, от темы книги. */
@@ -108,6 +124,7 @@
 			html { color-scheme: ${settings.theme === 'dark' ? 'dark' : 'light'}; }
 			html, body { background: ${t.bg} !important; color: ${t.fg} !important; }
 			body { font-size: ${settings.fontSize}% !important; line-height: 1.6; }
+			${scroll ? 'body { padding-bottom: 5rem !important; }' : ''}
 			a:any-link { color: ${t.link} !important; }
 			p, li, blockquote, dd { hyphens: auto; -webkit-hyphens: auto; }
 			img, svg { max-width: 100%; height: auto; }
@@ -116,11 +133,146 @@
 		`;
 	}
 
+	const scroll = $derived(settings.layout === 'scroll');
+
+	/** Соседняя глава основного текста (как в foliate: пропускаем linear="no"). */
+	function adjacent(dir: 1 | -1): number | null {
+		const sections = view?.renderer?.sections;
+		if (!sections) return null;
+		for (let i = sectionIndex + dir; i >= 0 && i < sections.length; i += dir)
+			if (sections[i]?.linear !== 'no') return i;
+		return null;
+	}
+	const hasNext = $derived(
+		status === 'ready' && scroll && sectionIndex >= 0 && adjacent(1) !== null
+	);
+
+	/** Где мы в главе-ленте: у верха, у низа (глава короче экрана — и то и другое). */
+	function updateEdges() {
+		const r = view?.renderer;
+		if (!scroll || !r?.scrolled) {
+			atTop = atBottom = false;
+			return;
+		}
+		try {
+			atTop = r.start <= 8;
+			atBottom = r.viewSize - r.end <= 8;
+		} catch {
+			atTop = atBottom = false;
+		}
+	}
+
+	/**
+	 * Переход в соседнюю главу ленты. Вперёд — с начала главы, назад — с конца: так читать
+	 * назад непрерывно. Колесо само главу не переключает — ничего не прыгает.
+	 */
+	async function goChapter(dir: 1 | -1) {
+		const index = adjacent(dir);
+		if (index === null) return;
+		atTop = atBottom = false;
+		// Плавно: текст уходит в сторону листания, новая глава выплывает с другой стороны.
+		turning = dir;
+		// Глава грузится, пока старая растворяется: ждём что дольше, но не дольше нужного.
+		await Promise.all([preload(index), new Promise((done) => setTimeout(done, 110))]);
+		await view?.renderer?.goTo({ index, anchor: () => (dir === 1 ? 0 : 1) });
+		turning = -dir as 1 | -1;
+		requestAnimationFrame(() => requestAnimationFrame(() => (turning = 0)));
+		updateEdges();
+	}
+
+	/**
+	 * Лента: соседнюю главу распаковываем заранее, пока читают текущую, — переход без подвисания.
+	 * foliate считает ссылки на главу: держим одну свою и отпускаем её при следующей подгрузке.
+	 */
+	let preloaded: { index: number; done: Promise<unknown> } | null = null;
+	function preload(index: number | null): Promise<unknown> {
+		const sections = view?.renderer?.sections;
+		if (index === null || !sections?.[index]?.load) return Promise.resolve();
+		if (preloaded?.index === index) return preloaded.done;
+		const old = preloaded;
+		const done = Promise.resolve(sections[index].load()).catch(() => null);
+		preloaded = { index, done };
+		if (old) old.done.then(() => sections[old.index]?.unload?.());
+		return done;
+	}
+
+	/** Листать: в ленте — на экран, а у края главы — в соседнюю главу. */
+	function pageBack() {
+		if (scroll && atTop) goChapter(-1);
+		else view?.goLeft();
+	}
+	function pageForward() {
+		if (scroll && atBottom) goChapter(1);
+		else view?.goRight();
+	}
+	/**
+	 * Лента: глава сама переключается, когда упёрлись в край и тянем дальше (колесо, тачпад,
+	 * палец). Нужно «дотянуть» — случайная инерция прокрутки до края главу не перелистнёт.
+	 */
+	const PULL_WHEEL = 200;
+	const PULL_TOUCH = 90;
+	let pullTimer: ReturnType<typeof setTimeout> | undefined;
+	let switching = false;
+	let quietUntil = 0;
+
+	function addPull(delta: number) {
+		if (!scroll || switching || status !== 'ready') return;
+		updateEdges();
+		const dir = delta > 0 ? 1 : -1;
+		const edge = dir === 1 ? atBottom : atTop;
+		if (!edge || adjacent(dir) === null || performance.now() < quietUntil) {
+			pull = 0;
+			return;
+		}
+		// Сменили направление — начинаем заново.
+		if (pull !== 0 && Math.sign(pull) !== dir) pull = 0;
+		if (pull === 0) preload(adjacent(dir));
+		pull = Math.max(-1, Math.min(1, pull + delta));
+		clearTimeout(pullTimer);
+		if (Math.abs(pull) >= 1) {
+			switching = true;
+			goChapter(dir).finally(() => {
+				switching = false;
+				pull = 0;
+				// Инерция тачпада после перехода не должна листать дальше.
+				quietUntil = performance.now() + 500;
+			});
+		} else pullTimer = setTimeout(() => (pull = 0), 400);
+	}
+
+	function onWheel(e: WheelEvent) {
+		if (!scroll || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+		const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+		if (performance.now() < quietUntil) {
+			quietUntil = performance.now() + 150;
+			return;
+		}
+		addPull(px / PULL_WHEEL);
+	}
+
+	let touchY: number | null = null;
+	function onTouchStart(e: TouchEvent) {
+		touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
+	}
+	function onTouchMove(e: TouchEvent) {
+		if (touchY === null || e.touches.length !== 1) return;
+		const y = e.touches[0].clientY;
+		addPull((touchY - y) / PULL_TOUCH);
+		touchY = y;
+	}
+	function onTouchEnd() {
+		touchY = null;
+		if (Math.abs(pull) < 1) pull = 0;
+	}
+
 	function applyLayout() {
 		if (!view?.renderer) return;
 		for (const [name, value] of Object.entries(layoutAttributes(settings.layout)))
 			view.renderer.setAttribute(name, value);
-		view.renderer.setAttribute('gap', '6%');
+		// В развороте поля меньше: foliate удваивает промежуток между страницами.
+		view.renderer.setAttribute('gap', settings.layout === 'spread' ? '3%' : '6%');
+		view.renderer.setStyles?.(bookCss());
+		requestAnimationFrame(updateEdges);
 	}
 
 	function apply() {
@@ -131,6 +283,12 @@
 	function setTheme(theme: Theme) {
 		settings.theme = theme;
 		apply();
+	}
+
+	function setAutoHide(on: boolean) {
+		settings.autoHide = on;
+		barsShown = !on;
+		saveSettings(settings);
 	}
 
 	function setLayout(layout: Layout) {
@@ -259,6 +417,14 @@
 			const range = sel.getRangeAt(0);
 			selection = { cfi: view.getCFI(index, range), text: text.slice(0, 2000), doc };
 		};
+		// Нажатие на текст (не на ссылку и не выделение) прячет и возвращает панели.
+		doc.addEventListener('click', (e) => {
+			if (!settings.autoHide) return;
+			const sel = doc.getSelection();
+			if (sel && !sel.isCollapsed) return;
+			if ((e.target as Element | null)?.closest?.('a')) return;
+			barsShown = !barsShown;
+		});
 		doc.addEventListener('selectionchange', () => {
 			clearTimeout(timer);
 			timer = setTimeout(check, 250);
@@ -270,10 +436,10 @@
 		if (e.key === 'Escape') {
 			if (!tocOpen && !settingsOpen) return;
 			tocOpen = settingsOpen = false;
-		} else if (scroll)
-			return; // в ленте стрелки и пробел прокручивают сами
-		else if (e.key === 'ArrowLeft' || e.key === 'PageUp') view?.goLeft();
-		else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') view?.goRight();
+		} else if (e.key === 'ArrowLeft' || e.key === 'PageUp') pageBack();
+		else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') pageForward();
+		else if (scroll && e.key === 'ArrowDown' && atBottom) addPull(0.34);
+		else if (scroll && e.key === 'ArrowUp' && atTop) addPull(-0.34);
 		else return;
 		e.preventDefault();
 	}
@@ -344,6 +510,9 @@
 					fraction = f ?? 0;
 					chapter = tocItem?.label ?? '';
 					currentHref = tocItem?.href ?? '';
+					if (typeof e.detail.section?.current === 'number')
+						sectionIndex = e.detail.section.current;
+					updateEdges();
 					if (cfi) {
 						currentCfi = cfi;
 						savePlace(data.slug, cfi);
@@ -352,6 +521,22 @@
 				// Клавиши внутри страницы книги (iframe) — те же, что снаружи.
 				view.addEventListener('load', (e: CustomEvent) => {
 					const { doc, index } = e.detail;
+					sectionIndex = index;
+					if (scroll) setTimeout(() => preload(adjacent(1)), 600);
+					if (doc) {
+						doc.addEventListener('wheel', onWheel, { passive: true });
+						doc.addEventListener('touchstart', onTouchStart, { passive: true });
+						doc.addEventListener('touchmove', onTouchMove, { passive: true });
+						doc.addEventListener('touchend', onTouchEnd);
+					}
+					if (!edgesWatched && view.renderer) {
+						edgesWatched = true;
+						let frame = 0;
+						view.renderer.addEventListener('scroll', () => {
+							cancelAnimationFrame(frame);
+							frame = requestAnimationFrame(updateEdges);
+						});
+					}
 					doc?.addEventListener('keydown', onKey);
 					if (doc) watchSelection(doc, index);
 				});
@@ -419,12 +604,19 @@
 
 <!-- Полный экран: шапка сайта на этой странице не выводится (+layout.svelte). -->
 <div
-	class="reader fixed inset-0 flex flex-col"
+	class="reader fixed inset-0 flex flex-col overflow-hidden"
 	style={vars}
 	role="application"
 	aria-label="Читалка: {data.title}"
 >
-	<header class="flex items-center gap-1 border-b px-2 py-1.5 sm:gap-2 sm:px-3">
+	<header
+		class={[
+			'r-bar flex items-center gap-1 border-b px-2 py-1.5 sm:gap-2 sm:px-3',
+			settings.autoHide && 'absolute inset-x-0 top-0 z-40 transition-transform duration-200',
+			settings.autoHide && !barsVisible && '-translate-y-full'
+		]}
+		inert={!barsVisible}
+	>
 		<a href="/books/{data.slug}" class="r-btn" title="Закрыть читалку и вернуться к книге">
 			{@render icon('M15 18l-6-6 6-6')}
 			<span class="hidden sm:inline">К книге</span>
@@ -488,10 +680,15 @@
 		</button>
 		<button
 			type="button"
-			class="r-btn font-serif text-base"
+			class="r-btn gap-2"
 			aria-expanded={settingsOpen}
-			aria-label="Настройки чтения"
-			onclick={() => ((settingsOpen = !settingsOpen), (tocOpen = false))}>Aa</button
+			aria-label="Настройки вида"
+			onclick={() => ((settingsOpen = !settingsOpen), (tocOpen = false))}
+			><span class="font-serif text-base">Aa</span><span
+				class="hidden font-normal italic md:inline"
+				style="font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', 'URW Palladio L', Georgia, serif; letter-spacing: 0.02em"
+				>Вид</span
+			></button
 		>
 		<a href="/books/{data.slug}" class="r-btn" aria-label="Закрыть читалку">
 			{@render icon('M18 6L6 18M6 6l12 12')}
@@ -499,22 +696,39 @@
 	</header>
 
 	<div class="relative min-h-0 flex-1">
-		<div bind:this={host} class="absolute inset-0"></div>
+		<div
+			bind:this={host}
+			role="document"
+			class={['r-turn absolute inset-0', turning === 1 && 'out-up', turning === -1 && 'out-down']}
+			onwheel={onWheel}
+			ontouchstart={onTouchStart}
+			ontouchmove={onTouchMove}
+			ontouchend={onTouchEnd}
+		></div>
 
-		{#if status === 'ready' && !scroll}
-			<!-- Края страницы листают: удобно и мышью, и пальцем. В ленте их нет — там прокрутка. -->
-			<button
-				type="button"
-				class="absolute inset-y-0 left-0 w-[12%] cursor-w-resize opacity-0"
-				aria-label="Предыдущая страница"
-				onclick={() => view?.goLeft()}
-			></button>
-			<button
-				type="button"
-				class="absolute inset-y-0 right-0 w-[12%] cursor-e-resize opacity-0"
-				aria-label="Следующая страница"
-				onclick={() => view?.goRight()}
-			></button>
+		{#if scroll && pull < 0}
+			<div class="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center px-3 pt-3">
+				<span class="r-chip" style="--p:{-pull}">
+					{@render icon('M18 15l-6-6-6 6')}
+					{-pull >= 1 ? 'Открываем…' : 'Предыдущая глава'}
+					<span class="r-pull" aria-hidden="true"></span>
+				</span>
+			</div>
+		{/if}
+		{#if scroll && status === 'ready' && atBottom && sectionIndex >= 0}
+			<div
+				class="r-chapter-end pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pt-10 pb-4"
+			>
+				{#if hasNext}
+					<span class={['r-chip', pull > 0 && 'r-chip-main']} style="--p:{Math.max(0, pull)}">
+						{@render icon('M6 9l6 6 6-6')}
+						{pull >= 1 ? 'Открываем…' : 'Листайте дальше — следующая глава'}
+						<span class="r-pull" aria-hidden="true"></span>
+					</span>
+				{:else}
+					<span class="r-chip">Конец книги</span>
+				{/if}
+			</div>
 		{/if}
 
 		{#if status === 'loading'}
@@ -673,8 +887,9 @@
 						{/each}
 					</div>
 					<p class="r-muted text-xs">
-						{#if settings.layout === 'scroll'}Текст прокручивается сплошь, без листания.
-						{:else if settings.layout === 'spread'}На широком экране — две страницы рядом.
+						{#if settings.layout === 'spread'}На широком экране — две страницы рядом.
+						{:else if settings.layout === 'scroll'}Глава прокручивается сверху вниз, в конце —
+							переход к следующей.
 						{:else}Одна колонка текста, листание по страницам.{/if}
 					</p>
 				</div>
@@ -711,43 +926,64 @@
 						{/each}
 					</div>
 				</div>
+				<label class="flex cursor-pointer items-start justify-between gap-3">
+					<span class="flex flex-col">
+						<span class="r-muted text-xs font-semibold tracking-wide uppercase">Панели</span>
+						<span class="r-muted text-xs"
+							>Прятать сверху и снизу; нажмите на текст, чтобы показать.</span
+						>
+					</span>
+					<input
+						type="checkbox"
+						class="toggle mt-1 toggle-sm"
+						checked={settings.autoHide}
+						onchange={(e) => setAutoHide(e.currentTarget.checked)}
+					/>
+				</label>
 			</div>
 		{/if}
 	</div>
 
 	{#if selection}
 		<!-- Выделили текст — цвет одним нажатием; «Заметка» — выделить и сразу написать. -->
-		<div class="r-panel flex flex-wrap items-center justify-center gap-2 border-t px-3 py-2">
-			{#if authed}
-				{#each HIGHLIGHT_COLORS as c, i (c.hex)}
-					<button
-						type="button"
-						class="r-dot"
-						style="background:{c.hex}"
-						aria-label="Выделить: {c.name}"
-						title={c.name}
-						onclick={() => highlight(i)}
-					></button>
-				{/each}
-				<button type="button" class="r-btn r-outline" onclick={() => highlight(0, true)}
-					>Заметка</button
-				>
-				<button type="button" class="r-btn r-primary" onclick={() => askAi(true)}
-					>Спросить ИИ</button
-				>
-			{:else}
-				<span class="text-sm">Войдите, чтобы выделять текст и писать заметки</span>
-				<a href={loginHref()} class="r-btn r-primary">Войти</a>
-			{/if}
-			<button
-				type="button"
-				class="r-btn"
-				aria-label="Отменить выделение"
-				onclick={() => {
-					selection?.doc.getSelection()?.removeAllRanges();
-					selection = null;
-				}}>✕</button
+		<!-- Панель — поверх текста, а не отдельной строкой в колонке: строка отнимала высоту у
+		     читалки, страница пересчитывалась и текст под выделением прыгал. Якорь нулевой высоты
+		     между текстом и подвалом, сама панель растёт от него вверх. -->
+		<div class="relative z-30 h-0">
+			<div
+				class="r-panel absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-2 border-t px-3 py-2 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.35)]"
 			>
+				{#if authed}
+					{#each HIGHLIGHT_COLORS as c, i (c.hex)}
+						<button
+							type="button"
+							class="r-dot"
+							style="background:{c.hex}"
+							aria-label="Выделить: {c.name}"
+							title={c.name}
+							onclick={() => highlight(i)}
+						></button>
+					{/each}
+					<button type="button" class="r-btn r-outline" onclick={() => highlight(0, true)}
+						>Заметка</button
+					>
+					<button type="button" class="r-btn r-primary" onclick={() => askAi(true)}
+						>Спросить ИИ</button
+					>
+				{:else}
+					<span class="text-sm">Войдите, чтобы выделять текст и писать заметки</span>
+					<a href={loginHref()} class="r-btn r-primary">Войти</a>
+				{/if}
+				<button
+					type="button"
+					class="r-btn"
+					aria-label="Отменить выделение"
+					onclick={() => {
+						selection?.doc.getSelection()?.removeAllRanges();
+						selection = null;
+					}}>✕</button
+				>
+			</div>
 		</div>
 	{/if}
 	{#if marksError}
@@ -756,16 +992,21 @@
 		</p>
 	{/if}
 
-	<footer class="flex items-center gap-2 border-t px-2 py-1.5 text-xs sm:px-3">
-		{#if !scroll}
-			<button
-				type="button"
-				class="r-btn"
-				disabled={status !== 'ready'}
-				aria-label="Предыдущая страница"
-				onclick={() => view?.goLeft()}>{@render icon('M15 18l-6-6 6-6')}</button
-			>
-		{/if}
+	<footer
+		class={[
+			'r-bar flex items-center gap-2 border-t px-2 py-1.5 text-xs sm:px-3',
+			settings.autoHide && 'absolute inset-x-0 bottom-0 z-40 transition-transform duration-200',
+			settings.autoHide && !barsVisible && 'translate-y-full'
+		]}
+		inert={!barsVisible}
+	>
+		<button
+			type="button"
+			class="r-btn"
+			disabled={status !== 'ready'}
+			aria-label={scroll ? 'Выше' : 'Предыдущая страница'}
+			onclick={pageBack}>{@render icon(scroll ? 'M18 15l-6-6-6 6' : 'M15 18l-6-6 6-6')}</button
+		>
 		<input
 			type="range"
 			class="r-range flex-1"
@@ -778,15 +1019,13 @@
 			oninput={(e) => view?.goToFraction(Number(e.currentTarget.value))}
 		/>
 		<span class="r-muted w-10 text-right tabular-nums">{percent}%</span>
-		{#if !scroll}
-			<button
-				type="button"
-				class="r-btn"
-				disabled={status !== 'ready'}
-				aria-label="Следующая страница"
-				onclick={() => view?.goRight()}>{@render icon('M9 18l6-6-6-6')}</button
-			>
-		{/if}
+		<button
+			type="button"
+			class="r-btn"
+			disabled={status !== 'ready'}
+			aria-label={scroll ? 'Ниже' : 'Следующая страница'}
+			onclick={pageForward}>{@render icon(scroll ? 'M6 9l6 6 6-6' : 'M9 18l6-6-6-6')}</button
+		>
 	</footer>
 </div>
 
@@ -887,6 +1126,9 @@
 	.reader :global(.border) {
 		border-color: var(--r-line);
 	}
+	.r-bar {
+		background: var(--r-bg);
+	}
 	.r-muted {
 		color: var(--r-muted);
 	}
@@ -919,6 +1161,73 @@
 	.r-primary {
 		background: var(--r-accent);
 		color: #fff;
+	}
+	/* Наведение у обычной кнопки заливает её полупрозрачным цветом текста; у акцентной это стирало
+	   фон под белым текстом — в светлой теме подпись исчезала. Здесь фон остаётся, чуть темнее. */
+	.r-primary:hover:not(:disabled) {
+		background: var(--r-accent);
+		filter: brightness(0.92);
+	}
+	.r-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		border: 1px solid var(--r-line);
+		border-radius: 999px;
+		background: var(--r-bg);
+		color: var(--r-fg);
+		padding: 0.5rem 1rem;
+		font-size: 0.875rem;
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+		transition: filter 0.15s;
+	}
+	.r-chip:hover {
+		filter: brightness(0.95);
+	}
+	.r-chip {
+		position: relative;
+		overflow: hidden;
+	}
+	.r-turn {
+		transition:
+			opacity 0.18s ease,
+			transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.r-turn.out-up {
+		opacity: 0;
+		transform: translateY(-24px);
+	}
+	.r-turn.out-down {
+		opacity: 0;
+		transform: translateY(24px);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.r-turn {
+			transition: opacity 0.15s;
+		}
+		.r-turn.out-up,
+		.r-turn.out-down {
+			transform: none;
+		}
+	}
+	.r-pull {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 3px;
+		background: currentColor;
+		opacity: 0.6;
+		transform-origin: left;
+		transform: scaleX(var(--p, 0));
+		transition: transform 0.12s ease-out;
+	}
+	.r-chip-main {
+		background: var(--r-accent);
+		border-color: var(--r-accent);
+		color: #fff;
+		font-weight: 600;
+	}
+	.r-chapter-end {
+		background: linear-gradient(to bottom, transparent, var(--r-bg) 55%);
 	}
 	.r-seg {
 		display: flex;

@@ -49,11 +49,11 @@
 	 * Поэтому у картин квадратная плитка, как в ленте: холст целиком в своих пропорциях, а пустоту
 	 * вокруг заполняет размытая копия его самого — ни обрезки, ни чёрных полей.
 	 *
-	 * У игр обложки тоже не постерные: квадратные иконки, широкие ключ-арты, логотипы на пустом
-	 * фоне. В 2:3 они обрезались до неузнаваемости, поэтому тот же приём, но в 3:4 — ближе к
-	 * привычной коробке.
+	 * Игры, наоборот, показываем во весь кадр: обложка игры — это и есть плитка, рамка с
+	 * размытым фоном вокруг неё выглядела как картинка в паспарту. Пропорции — 3:4, ближе к
+	 * привычной коробке, и обложка заполняет их целиком.
 	 */
-	const art = $derived(kind === 'painting' || kind === 'game');
+	const art = $derived(kind === 'painting');
 </script>
 
 <div
@@ -61,10 +61,12 @@
 		'relative w-full overflow-hidden rounded-box',
 		art
 			? [
-					'flex items-center justify-center bg-base-300 ring-1 ring-base-content/5',
-					kind === 'game' ? 'aspect-3/4' : 'aspect-square'
+					'flex aspect-square items-center justify-center bg-base-300 ring-1 ring-base-content/5'
 				]
-			: 'aspect-2/3 bg-base-300 shadow-md ring-1 ring-base-content/5'
+			: [
+					'bg-base-300 shadow-md ring-1 ring-base-content/5',
+					kind === 'game' ? 'aspect-3/4' : 'aspect-2/3'
+				]
 	]}
 >
 	{#if showImage && art}

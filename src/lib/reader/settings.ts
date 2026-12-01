@@ -6,7 +6,7 @@ export type Theme = 'light' | 'sepia' | 'dark';
  * Как показывать книгу:
  * - `page` — страницами, одна колонка (как в книге);
  * - `spread` — страницами, на широком экране разворот в две колонки;
- * - `scroll` — лентой: текст прокручивается сплошь, без листания.
+ * - `scroll` — лентой: глава прокручивается сверху вниз, в конце — переход к следующей.
  */
 export type Layout = 'page' | 'spread' | 'scroll';
 
@@ -14,6 +14,8 @@ export interface ReaderSettings {
 	theme: Theme;
 	fontSize: number;
 	layout: Layout;
+	/** Прятать верхнюю и нижнюю панели: появляются по нажатию на текст. */
+	autoHide: boolean;
 }
 
 export const THEMES: Record<
@@ -56,23 +58,29 @@ export const FONT_MIN = 80;
 export const FONT_MAX = 200;
 const KEY = 'nexus.reader';
 
-/** Умолчания: на телефоне — лента (листать пальцем вниз привычнее), на большом экране — страница. */
+/**
+ * Умолчания: сепия и шрифт 120% — привычнее глазу, чем белая страница мелким кеглем. На телефоне
+ * одна колонка, на большом экране — разворот в две.
+ */
 export function defaults(narrow: boolean): ReaderSettings {
-	return { theme: 'light', fontSize: 100, layout: narrow ? 'scroll' : 'page' };
+	return { theme: 'sepia', fontSize: 120, layout: narrow ? 'page' : 'spread', autoHide: true };
 }
 
 /** Сохранённые настройки поверх умолчаний; мусор в хранилище — умолчание. */
 export function parseSettings(raw: string | null, narrow: boolean): ReaderSettings {
 	const base = defaults(narrow);
 	try {
-		const saved = JSON.parse(raw ?? '{}') as Partial<ReaderSettings>;
+		const saved = JSON.parse(raw ?? '{}') as Partial<ReaderSettings> & { v?: number };
 		return {
 			theme: saved.theme && saved.theme in THEMES ? saved.theme : base.theme,
 			fontSize:
 				typeof saved.fontSize === 'number'
 					? Math.min(FONT_MAX, Math.max(FONT_MIN, saved.fontSize))
 					: base.fontSize,
-			layout: saved.layout && saved.layout in LAYOUTS ? saved.layout : base.layout
+			layout: saved.layout && saved.layout in LAYOUTS ? saved.layout : base.layout,
+			// До v2 «Панели» по умолчанию были выключены и сохранялись так у всех — не считаем выбором.
+			autoHide:
+				saved.v === 2 && typeof saved.autoHide === 'boolean' ? saved.autoHide : base.autoHide
 		};
 	} catch {
 		return base;
@@ -89,7 +97,7 @@ export function loadSettings(narrow: boolean): ReaderSettings {
 
 export function saveSettings(settings: ReaderSettings) {
 	try {
-		localStorage.setItem(KEY, JSON.stringify(settings));
+		localStorage.setItem(KEY, JSON.stringify({ ...settings, v: 2 }));
 	} catch {
 		// не сохранили — не страшно
 	}
