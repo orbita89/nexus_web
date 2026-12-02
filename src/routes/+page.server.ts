@@ -1,19 +1,22 @@
 import { publicApi } from '#lib/api/client.ts';
 import { unwrap } from '#lib/api/errors.ts';
 import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
+import { listStudios } from '#lib/catalog/studios.ts';
 import { KINDS } from '#lib/catalog/kinds.ts';
 import { ratingsOf, settle } from '#lib/catalog/load.ts';
 import { archiveMovies, listPage } from '#lib/catalog/search.ts';
 import { DEFAULT_SORT } from '#lib/catalog/sort.ts';
 import { listTags, type TagEntry } from '#lib/catalog/tags.ts';
-import { getFeaturedCollections } from '#lib/social/collections.ts';
+import { collectionsPage, getFeaturedCollections } from '#lib/social/collections.ts';
 import type { PageServerLoad } from './$types';
 
 const STRIP_SIZE = 12;
 /** Людей в ленте: круглые портреты мельче постеров, их влезает больше. */
-const PEOPLE_SIZE = 14;
+const PEOPLE_SIZE = 30;
 /** Каналов: четыре штуки — две строки по две, показывают, что в чате живут. */
 const ROOMS_SIZE = 4;
+/** Студий на главной: самые крупные по числу работ, ровно два ряда по шесть. */
+const STUDIOS_SIZE = 12;
 /** Жанров в блоке: по два на раздел — ровно две строки плиток по четыре. */
 const GENRES_PER_KIND = 2;
 /** Тем в блоке: по пятьдесят на раздел, чтобы блок не пустовал, но и не разрастался. */
@@ -44,37 +47,50 @@ function takenGenres(all: TagEntry[]) {
 // универсальным +page.ts это было бы десять запросов (выдачи, теги, подборки, люди, чат).
 export const load: PageServerLoad = async ({ fetch, url }) => {
 	const api = publicApi(fetch, url);
-	const [sections, tags, featured, people, archive, rooms] = await Promise.all([
-		Promise.all(
-			KINDS.map(async (k) => ({
-				...k,
-				result: await settle(
-					listPage(api, {}, { kind: k.kind, sort: k.kind === 'painting' ? 'top_rated' : DEFAULT_SORT, limit: STRIP_SIZE })
+	const [sections, tags, featured, people, archive, rooms, publicCollections, studios] =
+		await Promise.all([
+			Promise.all(
+				KINDS.map(async (k) => ({
+					...k,
+					result: await settle(
+						listPage(
+							api,
+							{},
+							{
+								kind: k.kind,
+								sort: k.kind === 'painting' ? 'top_rated' : DEFAULT_SORT,
+								limit: STRIP_SIZE
+							}
+						)
+					)
+				}))
+			),
+			settle(listTags(api)),
+			settle(getFeaturedCollections(api)),
+			settle(
+				unwrap(
+					api.catalog.GET('/api/v1/catalog/search/people', {
+						params: { query: { limit: PEOPLE_SIZE } }
+					})
 				)
-			}))
-		),
-		settle(listTags(api)),
-		settle(getFeaturedCollections(api)),
-		settle(
-			unwrap(
-				api.catalog.GET('/api/v1/catalog/search/people', {
-					params: { query: { limit: PEOPLE_SIZE } }
-				})
-			)
-		),
-		// Сколько фильмов в холодном архиве: их на порядок больше, чем на сайте, и в строке под
-		// поиском это главная цифра. Архив лежит отдельно (Tantivy), недоступен — просто молчим.
-		archiveMovies(fetch, url.origin),
-		// Форум ещё не доделан, а каналы работают — на главной показываем живые комнаты:
-		// порядок «active» ставит вперёд те, где писали за сутки.
-		settle(
-			unwrap(
-				api.social.GET('/api/v1/social/chat/rooms', {
-					params: { query: { sort: 'active', limit: ROOMS_SIZE } }
-				})
-			)
-		)
-	]);
+			),
+			// Сколько фильмов в холодном архиве: их на порядок больше, чем на сайте, и в строке под
+			// поиском это главная цифра. Архив лежит отдельно (Tantivy), недоступен — просто молчим.
+			archiveMovies(fetch, url.origin),
+			// Форум ещё не доделан, а каналы работают — на главной показываем живые комнаты:
+			// порядок «active» ставит вперёд те, где писали за сутки.
+			settle(
+				unwrap(
+					api.social.GET('/api/v1/social/chat/rooms', {
+						params: { query: { sort: 'active', limit: ROOMS_SIZE } }
+					})
+				)
+			),
+			// Новые публичные коллекции — добивка к подборкам редакции, если их мало.
+			settle(collectionsPage(api)),
+			// Студии — самые крупные, с логотипом вперёд (подсказки фасета, в БД не ходит).
+			settle(listStudios(api, { limit: STUDIOS_SIZE * 2 }))
+		]);
 	// Оценки всех полос — из строк выдачи поиска (nexus_rating), без запроса.
 	const ratings = ratingsOf(sections.flatMap((s) => s.result.data?.items ?? []));
 	const all: TagEntry[] = tags.data ?? [];
@@ -87,6 +103,8 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 		rooms: rooms.data?.items ?? [],
 		// Подборки редакции — порядок как пришёл; ошибка или пусто — блок скрыт.
 		featured: featured.data ?? [],
+		publicCollections: publicCollections.data?.items ?? [],
+		studios: (studios.data ?? []).slice(0, STUDIOS_SIZE),
 		ratings,
 		// Жанры — по два на раздел, иначе блок целиком занимают фильмы: у них тегов на порядок
 		// больше, и «Драма» с «Комедией» вытесняют и книги, и картины. Жанр берём только раз:

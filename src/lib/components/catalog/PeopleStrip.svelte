@@ -9,13 +9,13 @@
 
 <ul class="scrollbar-hide -mx-1.5 flex snap-x gap-4 overflow-x-auto px-1.5 py-1" aria-label={label}>
 	{#each people as person (person.id)}
-		<li class="w-24 shrink-0 snap-start sm:w-28">
+		<li class="w-24 shrink-0 snap-start sm:w-28 2xl:w-32">
 			<a
 				href="/people/{person.slug}"
 				class="group flex flex-col items-center gap-2 rounded-box p-1 text-center"
 			>
 				<span class="transition duration-300 group-hover:scale-105">
-					<PersonAvatar name={person.full_name} photoUrl={person.photo_url} />
+					<PersonAvatar name={person.full_name} photoUrl={person.photo_url} size="xl" />
 				</span>
 				<!-- Две строки всегда: «Роберт Дауни-младший» рядом с «Брэдом Питтом» иначе
 				     сдвигает соседей и ломает общую линию подписей. -->

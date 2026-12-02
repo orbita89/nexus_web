@@ -1,6 +1,8 @@
 // Студии: страница /studios/{slug} (GET /studios/{slug}) и её фильмы — тот же список, что в
 // каталоге: Tantivy с фильтром `studio_slug`.
 import type { Api } from '#lib/api/client.ts';
+import { unwrap } from '#lib/api/errors.ts';
+import type { SchemaEntityKind, SchemaStudioHit } from '#lib/api/generated/catalog.ts';
 import { listPage } from './search.ts';
 import type { ListSort } from './sort.ts';
 import { PAGE_SIZE } from './url.ts';
@@ -35,4 +37,34 @@ export function homepageLabel(href: string): string | null {
 	} catch {
 		return null;
 	}
+}
+
+// Список студий (/studios, главная): справочника-страницы у бэкенда нет — это подсказки фасета
+// GET /search/studios (Tantivy, в БД не ходит): без q — самые крупные, с q — по названию с
+// опечатками; не больше 50.
+export const STUDIOS_MAX = 50;
+
+/** Разделы, у которых есть студии (у книг — издательства, это другой справочник). */
+export const STUDIO_KINDS = [
+	{ value: undefined, title: 'Все' },
+	{ value: 'movie', title: 'Фильмы' },
+	{ value: 'series', title: 'Сериалы' },
+	{ value: 'game', title: 'Игры' }
+] as const satisfies readonly { value: SchemaEntityKind | undefined; title: string }[];
+
+export type StudioKind = (typeof STUDIO_KINDS)[number]['value'];
+
+/** Студии со slug (без него не на что сослаться); без запроса — с логотипом вперёд. */
+export async function listStudios(
+	api: Api,
+	query: { q?: string; kind?: StudioKind; limit?: number } = {}
+): Promise<(SchemaStudioHit & { slug: string })[]> {
+	const { q, kind, limit = STUDIOS_MAX } = query;
+	const hits = await unwrap(
+		api.catalog.GET('/api/v1/catalog/search/studios', {
+			params: { query: { q: q || undefined, kind, limit } }
+		})
+	);
+	const linked = hits.filter((s): s is SchemaStudioHit & { slug: string } => !!s.slug);
+	return q ? linked : linked.toSorted((a, b) => Number(!!b.logo_url) - Number(!!a.logo_url));
 }

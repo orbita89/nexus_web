@@ -3,7 +3,7 @@
 		name,
 		photoUrl,
 		size = 'md'
-	}: { name: string; photoUrl?: string | null; size?: 'sm' | 'md' | 'lg' } = $props();
+	}: { name: string; photoUrl?: string | null; size?: 'sm' | 'md' | 'xl' | 'lg' } = $props();
 
 	let failed = $state(false);
 	const initials = $derived(
@@ -25,6 +25,7 @@
 			{
 				'w-10': size === 'sm',
 				'w-16': size === 'md',
+				'w-16 lg:w-20 2xl:w-24': size === 'xl',
 				'w-40 sm:w-48': size === 'lg',
 				'bg-linear-to-br from-primary/40 to-base-300 text-base-content': !photoUrl || failed
 			}
@@ -40,8 +41,11 @@
 			/>
 		{:else}
 			<span
-				class={{ 'text-xs': size === 'sm', 'text-xl': size === 'md', 'text-5xl': size === 'lg' }}
-				>{initials}</span
+				class={{
+					'text-xs': size === 'sm',
+					'text-xl': size === 'md' || size === 'xl',
+					'text-5xl': size === 'lg'
+				}}>{initials}</span
 			>
 		{/if}
 	</div>

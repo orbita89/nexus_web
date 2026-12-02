@@ -30,11 +30,16 @@
 	<!-- Боковые отступы внутри ленты: иначе обводка карточки по краю обрезается прокруткой. -->
 	<ul
 		bind:this={track}
-		class="scrollbar-hide -mx-1.5 -my-3 flex snap-x scroll-px-1.5 gap-4 overflow-x-auto px-1.5 py-6"
+		class="scrollbar-hide -mx-1.5 -my-3 flex snap-x scroll-px-1.5 gap-4 overflow-x-auto px-1.5 py-6 2xl:gap-6"
 		aria-label={label}
 	>
 		{#each entities as entity (entity.id)}
-			<li class={['shrink-0 snap-start', wide ? 'w-40 sm:w-48 lg:w-56' : 'w-32 sm:w-36 lg:w-40 2xl:w-44']}>
+			<li
+				class={[
+					'shrink-0 snap-start',
+					wide ? 'w-40 sm:w-48 lg:w-56' : 'w-32 sm:w-36 lg:w-40 2xl:w-44'
+				]}
+			>
 				{#if badges[entity.id]}
 					<span class="mb-1.5 badge badge-ghost badge-sm">{badges[entity.id]}</span>
 				{/if}

@@ -10,7 +10,10 @@
 
 	// Фильмы, сериалы, книги и игры — один пункт «Каталог», иначе шапка не влезает
 	// в узкий экран и при смене ширины всё съезжает.
-	const catalog = KINDS.map((k) => ({ href: `/${k.slug}`, title: k.title }));
+	const catalog = [
+		...KINDS.map((k) => ({ href: `/${k.slug}`, title: k.title })),
+		{ href: '/studios', title: 'Студии' }
+	];
 	const sections = [
 		{ href: '/people', title: 'Люди' },
 		{ href: '/awards', title: 'Награды' },
@@ -23,7 +26,7 @@
 	// На главной шапка лежит поверх арта «Кассандры» и остаётся прозрачной, пока страницу
 	// не прокрутили: ниже она снова получает фон, иначе текст контента просвечивает сквозь неё.
 	let scrolled = $state(false);
-	const overArt = $derived(page.url.pathname === '/' && !scrolled);
+	const overArt = $derived((page.url.pathname === '/' || page.url.pathname === '/v1') && !scrolled);
 
 	const isActive = (href: string) =>
 		page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
