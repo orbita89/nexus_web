@@ -191,7 +191,7 @@
 	{#if open}
 		<div
 			{id}
-			class="order-1 -mx-3 mt-3 w-[calc(100%+1.5rem)] border-y border-base-content/10 bg-base-300/40 px-3 py-3 sm:-mx-4 sm:w-[calc(100%+2rem)] sm:px-4"
+			class="order-1 mt-1 w-full rounded-2xl bg-base-200 px-3 py-3 ring-1 ring-base-content/10 sm:px-4"
 		>
 			{#if children}
 				{@render children()}

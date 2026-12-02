@@ -9,6 +9,7 @@ import {
 	sourceLabel,
 	startIndex,
 	trailerSources,
+	playerTime,
 	type TrailerSource
 } from './trailer';
 
@@ -69,8 +70,6 @@ describe('фоновый плеер', () => {
 			autoplay: '1',
 			mute: '1',
 			controls: '0',
-			loop: '1',
-			playlist: 'n9xhJrPXop4',
 			playsinline: '1',
 			enablejsapi: '1',
 			origin: 'https://nexus.example'
@@ -192,5 +191,25 @@ describe('playerSignal', () => {
 		expect(playerSignal('youtube', YT, 'not json')).toBeNull();
 		expect(playerSignal('youtube', YT, JSON.stringify({ event: 'other' }))).toBeNull();
 		expect(playerSignal('rutube', RU, 42)).toBeNull();
+	});
+});
+
+describe('playerTime', () => {
+	it('YouTube: время и длительность из infoDelivery', () => {
+		const data = JSON.stringify({
+			event: 'infoDelivery',
+			info: { currentTime: 12.5, duration: 90 }
+		});
+		expect(playerTime('youtube', 'https://www.youtube-nocookie.com', data)).toEqual({
+			time: 12.5,
+			duration: 90
+		});
+	});
+	it('Rutube: player:currentTime', () => {
+		const data = JSON.stringify({ type: 'player:currentTime', data: { time: 3 } });
+		expect(playerTime('rutube', 'https://rutube.ru', data)).toEqual({ time: 3 });
+	});
+	it('чужой origin — null', () => {
+		expect(playerTime('rutube', 'https://evil.example', '{}')).toBeNull();
 	});
 });

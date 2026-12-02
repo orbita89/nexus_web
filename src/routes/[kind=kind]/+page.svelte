@@ -95,35 +95,27 @@
 		: ''} — оценки, рецензии и обсуждения."
 />
 
-<h1 class="mb-3 text-xs font-semibold tracking-[0.25em] text-base-content/55 uppercase">
-	{heading}
-</h1>
-
-<CatalogFilters
-	kind={data.kind}
-	path="/{data.kind.slug}"
-	filters={data.filters}
-	archive={archiveOn}
-	personName={data.personName}
-	tags={data.tags}
-/>
-
-<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-	<p class="flex items-center gap-2 text-sm text-base-content/50" aria-live="polite">
-		{#if loading}
-			<span class="loading loading-xs loading-spinner"></span>Загружаем…
-		{:else if data.list.data}
-			{#if archiveOn && !data.filters.q}
-				{count(total + (data.archiveSize ?? 0), data.kind.words)}
-				· в архиве поиск только по названию
-			{:else}
-				{count(total + archiveTotal, data.kind.words)}
-				{#if feed.loading}
-					<span class="loading loading-xs loading-spinner"></span>ищем в архиве…
+<!-- Шапка раздела: название крупно и число работ рядом, сортировка — справа в той же строке.
+     Под баннером она связывает витрину, фильтры и сетку в одно целое. -->
+<header class="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+	<div class="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+		<h1 class="text-3xl font-black tracking-tight sm:text-4xl">{heading}</h1>
+		<p class="flex items-center gap-2 text-sm text-base-content/50" aria-live="polite">
+			{#if loading}
+				<span class="loading loading-xs loading-spinner"></span>Загружаем…
+			{:else if data.list.data}
+				{#if archiveOn && !data.filters.q}
+					{count(total + (data.archiveSize ?? 0), data.kind.words)}
+					· в архиве поиск только по названию
+				{:else}
+					{count(total + archiveTotal, data.kind.words)}
+					{#if feed.loading}
+						<span class="loading loading-xs loading-spinner"></span>ищем в архиве…
+					{/if}
 				{/if}
 			{/if}
-		{/if}
-	</p>
+		</p>
+	</div>
 	<label class="select w-auto select-sm">
 		<span class="label">Сортировка</span>
 		<select
@@ -136,10 +128,19 @@
 			{/each}
 		</select>
 	</label>
-</div>
+</header>
+
+<CatalogFilters
+	kind={data.kind}
+	path="/{data.kind.slug}"
+	filters={data.filters}
+	archive={archiveOn}
+	personName={data.personName}
+	tags={data.tags}
+/>
 
 <div
-	class={['transition-opacity', { 'pointer-events-none opacity-40': loading }]}
+	class={['mt-2 transition-opacity', { 'pointer-events-none opacity-40': loading }]}
 	aria-busy={loading}
 >
 	{#if data.list.error}

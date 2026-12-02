@@ -83,9 +83,9 @@
 	min-width: 0;
 	height: 2.25rem;
 	padding-inline: 0.875rem;
-	border: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent);
+	border: 1px solid transparent;
 	border-radius: 9999px;
-	background-color: var(--color-base-300);
+	background-color: color-mix(in oklab, var(--color-base-content) 6%, transparent);
 	font-size: 0.875rem;
 	color: color-mix(in oklab, var(--color-base-content) 85%, transparent);
 	cursor: pointer;
@@ -95,7 +95,7 @@
 		color 0.15s;
 }
 .filter-pill:hover {
-	border-color: color-mix(in oklab, var(--color-base-content) 24%, transparent);
+	background-color: color-mix(in oklab, var(--color-base-content) 11%, transparent);
 }
 .filter-pill-on {
 	border-color: color-mix(in oklab, var(--color-primary) 55%, transparent);

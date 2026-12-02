@@ -128,9 +128,9 @@
 {#if banners.length}
 	<section
 		class={[
-			'group relative mb-8',
+			'group relative mb-6',
 			many
-				? 'ml-[calc(50%-50vw)] w-screen [--w:88vw] sm:[--w:min(58vw,700px)]'
+				? 'ml-[calc(50%-50vw)] w-screen [--w:88vw] sm:[--w:min(72vw,1100px)]'
 				: 'overflow-hidden rounded-box ring-1 ring-base-300'
 		]}
 		aria-roledescription="carousel"
@@ -172,9 +172,11 @@
 							many
 								? 'w-(--w) rounded-[1.5rem] ring-1 ring-white/10 transition-[opacity,filter,scale] duration-700 ease-[cubic-bezier(.22,.8,.24,1)]'
 								: 'w-full',
-							many && !active && 'scale-[0.9] opacity-40 brightness-50 saturate-50',
+							// Соседние слайды — лишь намёк по краям: тише, чтобы не спорить с текущим и с шапкой раздела.
+							many && !active && 'scale-[0.9] opacity-25 brightness-50 saturate-50',
+							// Ниже, чем 16:9 на широком: баннер — витрина раздела, а не обложка страницы.
 							many
-								? 'aspect-[16/9]'
+								? 'aspect-[16/9] sm:aspect-[3/1]'
 								: banner.kind === 'image' || banner.kind === 'custom'
 									? 'aspect-[4/1]'
 									: 'min-h-[8rem] sm:aspect-[4/1] sm:min-h-0'
@@ -220,9 +222,9 @@
 								<div
 									class={[
 										'relative flex h-full w-full flex-col justify-end px-5 pt-10 pb-5 sm:px-8 sm:pb-7',
+										// Тень — только под текстом: верх кадра чистый, раньше весь слайд тонул в чёрном.
 										banner.image_url &&
-											'bg-linear-to-t from-black/85 via-black/50 to-black/10 text-white',
-										many && 'pb-10 sm:pb-12'
+											'bg-linear-to-t from-black/85 via-black/35 via-30% to-transparent to-60% text-white'
 									]}
 								>
 									{#if banner.title}
@@ -256,7 +258,7 @@
 							{#if banner.buttons.length}
 								<div class="relative h-full w-full">
 									{@render body()}
-									<div class="absolute right-0 bottom-0 px-5 pb-5 sm:px-8" class:pb-10={many}>
+									<div class="absolute right-0 bottom-0 px-5 pb-5 sm:px-8">
 										<BannerButtons buttons={banner.buttons} />
 									</div>
 								</div>
@@ -293,19 +295,6 @@
 				aria-label="Следующий баннер"
 				onclick={() => step(1)}>›</button
 			>
-			<div class="mt-3 flex justify-center gap-2">
-				{#each banners as banner, i (banner.id)}
-					<button
-						type="button"
-						class="h-2 rounded-full transition-all {i === current
-							? 'w-6 bg-base-content'
-							: 'w-2 bg-base-content/30 hover:bg-base-content/60'}"
-						aria-label="Баннер {i + 1}"
-						aria-current={i === current}
-						onclick={() => go(i)}
-					></button>
-				{/each}
-			</div>
 		{/if}
 	</section>
 {/if}

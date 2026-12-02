@@ -57,7 +57,8 @@ export function embedUrl(source: TrailerSource, origin: string): string {
 
 /**
  * Адрес фонового плеера в шапке карточки, как у Okko: без звука (иначе браузер не даст
- * автозапуск), без элементов управления, по кругу. Звук, пауза и полный экран — нашими кнопками
+ * автозапуск), без элементов управления. По кругу — нашей командой restart: loop=1 у YouTube
+ * требует playlist, а с плейлистом посреди кадра появляются кнопки «назад / пауза / вперёд». Звук, пауза и полный экран — нашими кнопками
  * через playerCommand().
  */
 export function backgroundUrl(source: TrailerSource, origin: string): string {
@@ -66,8 +67,6 @@ export function backgroundUrl(source: TrailerSource, origin: string): string {
 			autoplay: '1',
 			mute: '1',
 			controls: '0',
-			loop: '1',
-			playlist: source.id,
 			playsinline: '1',
 			rel: '0',
 			disablekb: '1',
@@ -290,4 +289,65 @@ export function savePreferredProvider(provider: Provider) {
 	} catch {
 		// приватный режим или квота — просто не запоминаем
 	}
+}
+
+/** Перемотка на time секунд (полноэкранный трейлер). */
+export function seekMessages(provider: Provider, time: number): string[] {
+	if (provider === 'youtube')
+		return [
+			JSON.stringify({
+				event: 'command',
+				func: 'seekTo',
+				args: [time, true],
+				id: 1,
+				channel: 'widget'
+			})
+		];
+	return [JSON.stringify({ type: 'player:setCurrentTime', data: { time } })];
+}
+
+/** Громкость 0–100. */
+export function volumeMessages(provider: Provider, volume: number): string[] {
+	if (provider === 'youtube')
+		return [
+			JSON.stringify({
+				event: 'command',
+				func: 'setVolume',
+				args: [volume],
+				id: 1,
+				channel: 'widget'
+			})
+		];
+	return [JSON.stringify({ type: 'player:setVolume', data: { volume: volume / 100 } })];
+}
+
+/** Время и длительность из событий плеера: YouTube infoDelivery {currentTime, duration},
+ *  Rutube player:currentTime {time} и player:durationChange {duration}. */
+export function playerTime(
+	provider: Provider,
+	origin: string,
+	data: unknown
+): { time?: number; duration?: number } | null {
+	if (origin !== PLAYER_ORIGIN[provider]) return null;
+	let m: unknown = data;
+	if (typeof data === 'string') {
+		try {
+			m = JSON.parse(data);
+		} catch {
+			return null;
+		}
+	}
+	if (!m || typeof m !== 'object') return null;
+	const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+	const r = m as Record<string, unknown>;
+	const d = (provider === 'youtube' ? r.info : r.data) as Record<string, unknown> | null;
+	if (!d || typeof d !== 'object') return null;
+	if (provider === 'youtube') {
+		if (r.event !== 'infoDelivery' && r.event !== 'initialDelivery') return null;
+		const out = { time: num(d.currentTime), duration: num(d.duration) };
+		return out.time === undefined && out.duration === undefined ? null : out;
+	}
+	if (r.type === 'player:currentTime') return { time: num(d.time) };
+	if (r.type === 'player:durationChange') return { duration: num(d.duration) };
+	return null;
 }

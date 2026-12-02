@@ -405,8 +405,9 @@
 
 <!-- Тот же тонкий градиент, что у личных блоков карточки: фильтры — главный инструмент
      раздела, и блок должен читаться как один предмет, а не как россыпь полей. -->
-<section class="gradient-frame mb-4 rounded-2xl" aria-label="Фильтры">
-	<div class="flex flex-col gap-3 rounded-[calc(1rem-1px)] bg-base-200 p-3 sm:p-4">
+<!-- Фильтр — инструмент, а не витрина: без цветной рамки и подложки, тихо под шапкой раздела. -->
+<section class="mb-4" aria-label="Фильтры">
+	<div class="flex flex-col gap-3">
 		{#if titleField}
 			<form method="GET" action={path} onsubmit={submitTitle} class="flex gap-2" role="search">
 				<!-- Без JS форма уходит обычным GET: остальные фильтры — скрытыми полями. -->
@@ -608,6 +609,44 @@
 					onapply={setYearRange}
 				/>
 			</FilterMenu>
+			<!-- Переключатели — те же фильтры: в конце строки таблеток, а не отдельным ярусом. -->
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:ml-auto">
+				{#if archiveField}
+					<label class="label cursor-pointer text-sm text-base-content/80">
+						<input
+							type="checkbox"
+							class="toggle toggle-primary toggle-sm"
+							checked={archive}
+							onchange={(e) => apply({ archive: e.currentTarget.checked ? '1' : null })}
+						/>
+						Архив
+					</label>
+				{/if}
+				{#if kind?.kind === 'book'}
+					<!-- У книг наград нет, зато обложка есть не у каждой: «С обложкой» — фильтр
+					     книжного поиска (has_cover). -->
+					<label class="label cursor-pointer text-sm text-base-content/80">
+						<input
+							type="checkbox"
+							class="toggle toggle-primary toggle-sm"
+							checked={!!filters.hasCover}
+							onchange={(e) => apply({ cover: e.currentTarget.checked ? '1' : null })}
+						/>
+						С обложкой
+					</label>
+				{:else}
+					<!-- «С наградами» — у работы есть хотя бы одна победа (фасет Tantivy). -->
+					<label class="label cursor-pointer text-sm text-base-content/80">
+						<input
+							type="checkbox"
+							class="toggle toggle-primary toggle-sm"
+							checked={!!filters.awarded}
+							onchange={(e) => apply({ awarded: e.currentTarget.checked ? '1' : null })}
+						/>
+						С наградами
+					</label>
+				{/if}
+			</div>
 		</div>
 
 		{#if kind?.kind === 'book'}
@@ -627,64 +666,31 @@
 			</div>
 		{/if}
 
-		<!-- Нижняя строка есть всегда: в ней «С наградами», архив, плашки и сброс. -->
-		<div class="flex flex-wrap items-center gap-2">
-			{#if archiveField}
-				<label class="label mr-2 cursor-pointer text-sm text-base-content/80">
-					<input
-						type="checkbox"
-						class="toggle toggle-primary toggle-sm"
-						checked={archive}
-						onchange={(e) => apply({ archive: e.currentTarget.checked ? '1' : null })}
-					/>
-					Архив
-				</label>
-			{/if}
-			{#if kind?.kind === 'book'}
-				<!-- У книг наград нет, зато обложка есть не у каждой: «С обложкой» — фильтр
-				     книжного поиска (has_cover). -->
-				<label class="label mr-2 cursor-pointer text-sm text-base-content/80">
-					<input
-						type="checkbox"
-						class="toggle toggle-primary toggle-sm"
-						checked={!!filters.hasCover}
-						onchange={(e) => apply({ cover: e.currentTarget.checked ? '1' : null })}
-					/>
-					С обложкой
-				</label>
-			{:else}
-				<!-- «С наградами» — у работы есть хотя бы одна победа (фасет Tantivy). -->
-				<label class="label mr-2 cursor-pointer text-sm text-base-content/80">
-					<input
-						type="checkbox"
-						class="toggle toggle-primary toggle-sm"
-						checked={!!filters.awarded}
-						onchange={(e) => apply({ awarded: e.currentTarget.checked ? '1' : null })}
-					/>
-					С наградами
-				</label>
-			{/if}
-			{#each chips as chip (chip.label)}
-				<span class="badge gap-1 badge-soft py-3 pr-1 badge-primary">
-					{#if chip.href}
-						<a href={chip.href} class="link link-hover" title="Страница студии">{chip.label}</a>
-					{:else}
-						{chip.label}
-					{/if}
-					<button
-						type="button"
-						class="btn btn-circle btn-ghost btn-xs"
-						aria-label="Убрать фильтр {chip.label}"
-						onclick={() => apply(chip.remove)}>✕</button
+		<!-- Нижняя строка — только когда есть что показать: плашки выбранного и сброс. -->
+		{#if chips.length || active}
+			<div class="flex flex-wrap items-center gap-2">
+				{#each chips as chip (chip.label)}
+					<span class="badge gap-1 badge-soft py-3 pr-1 badge-primary">
+						{#if chip.href}
+							<a href={chip.href} class="link link-hover" title="Страница студии">{chip.label}</a>
+						{:else}
+							{chip.label}
+						{/if}
+						<button
+							type="button"
+							class="btn btn-circle btn-ghost btn-xs"
+							aria-label="Убрать фильтр {chip.label}"
+							onclick={() => apply(chip.remove)}>✕</button
+						>
+					</span>
+				{/each}
+				{#if active}
+					<a
+						href={titleField ? path : `${path}?q=${encodeURIComponent(filters.q ?? '')}`}
+						class="btn ml-auto btn-ghost btn-sm">Сбросить фильтры</a
 					>
-				</span>
-			{/each}
-			{#if active}
-				<a
-					href={titleField ? path : `${path}?q=${encodeURIComponent(filters.q ?? '')}`}
-					class="btn ml-auto btn-ghost btn-sm">Сбросить фильтры</a
-				>
-			{/if}
-		</div>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </section>
