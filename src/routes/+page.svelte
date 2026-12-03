@@ -139,7 +139,11 @@
 	<div
 		class="hero-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[170%] overflow-hidden sm:h-[125%]"
 	>
-		<picture class="hero-art block size-full sm:ml-auto sm:w-[86%]">
+		<!-- Левый край картины растворяется в фоне (на широком экране она начинается не с края:
+		     резкая граница читалась как полоса). -->
+		<picture
+			class="hero-art block size-full sm:ml-auto sm:w-[86%] sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_40%)]"
+		>
 			<source
 				type="image/avif"
 				srcset="/cassandra-820.avif 820w, /cassandra.avif 1536w"
@@ -155,21 +159,21 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.85] saturate-[0.78] sm:object-[50%_55%]"
+				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.75] saturate-[0.78] sm:object-[50%_55%]"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
 		     увеличенной картине давал «поплывшие» квадраты в Chrome. -->
-		<div class="absolute inset-0 bg-[rgba(70,38,6,0.28)]"></div>
+		<div class="absolute inset-0 bg-[rgba(60,32,4,0.34)]"></div>
 		<!-- Затемнение вниз: к «Подборкам» от картины остаётся лишь тёмный отсвет. -->
 		<div
-			class="bg-[linear-gradient(to_bottom,rgba(11, 9, 6,0.15)_0%,rgba(11, 9, 6,0.4)_42%,rgba(11, 9, 6,0.85)_62%,rgba(11, 9, 6,0.97)_82%,#0b0906_100%)] absolute inset-0"
+			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.15)_0%,rgba(8,6,4,0.4)_42%,rgba(8,6,4,0.85)_62%,rgba(8,6,4,0.97)_82%,#080604_100%)]"
 		></div>
 		<!-- Подложка под текстом: на широком экране слева (арт по краям остаётся виден), на узком
 		     текст лежит прямо на картине — там она затемняется целиком, иначе подзаголовок
 		     попадал на светлое лицо и не читался. -->
 		<div
-			class="bg-[linear-gradient(to_bottom,rgba(11, 9, 6,0.55)_0%,rgba(11, 9, 6,0.75)_60%,rgba(11, 9, 6,0.85)_100%)] sm:bg-[linear-gradient(to_right,rgba(11, 9, 6,0.88)_0%,rgba(11, 9, 6,0.6)_28%,transparent_55%)] absolute inset-0"
+			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.55)_0%,rgba(8,6,4,0.75)_60%,rgba(8,6,4,0.85)_100%)] sm:bg-[linear-gradient(to_right,rgba(8,6,4,0.88)_0%,rgba(8,6,4,0.6)_28%,transparent_55%)]"
 		></div>
 	</div>
 
@@ -177,14 +181,14 @@
 		<!-- Та же ширина, что у блоков ниже (.v2): на широком экране поиск не уезжает влево. -->
 		<div class="mx-auto max-w-[96rem]">
 			<h1
-				class="drop-shadow-[0_2px_12px_rgba(11, 9, 6,0.6)] max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance sm:text-5xl lg:text-6xl"
+				class="max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(8,6,4,0.6)] sm:text-5xl lg:text-6xl"
 			>
 				Всё, что смотрят, читают и проходят
 			</h1>
 			<!-- Одна строка: разделы каталога и так названы чипами под поиском, здесь — только то,
 		     чего в них нет: оценки, рецензии и связь книги с экранизацией. -->
 			<p
-				class="drop-shadow-[0_1px_8px_rgba(11, 9, 6,0.8)] mt-4 max-w-lg text-base-content/70 sm:text-lg"
+				class="mt-4 max-w-lg text-base-content/70 drop-shadow-[0_1px_8px_rgba(8,6,4,0.8)] sm:text-lg"
 			>
 				Оценки, рецензии и обсуждения — от книги до её экранизации.
 			</p>
