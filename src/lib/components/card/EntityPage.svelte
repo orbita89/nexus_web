@@ -253,7 +253,7 @@
 				     редкое — в «⋯». Восемь равных кнопок не давали глазу зацепиться ни за одну. -->
 				<!-- «Оценить» — первой: это главное действие, остальное идёт за ним. -->
 				<RateButton {my} {released} releaseDate={entity.release_date} />
-				{#if parts && entity.kind === 'book' && bookFile(entity.metadata).has}
+				{#if parts?.ReadButton && entity.kind === 'book' && bookFile(entity.metadata).has}
 					<parts.ReadButton slug={entity.slug} publicRead={bookFile(entity.metadata).publicRead} />
 				{/if}
 				<!-- Обсудить с ИИ — у любого вида; у книги свой путь (вопросы из читалки, прогресс). -->
@@ -342,12 +342,12 @@
 
 	<!-- Разбор — отдельным разделом под таблицей, во всю ширину: в боковой колонке он тянул её на
 	     два экрана ниже фактов, и слева зияла пустота. -->
-	{#if parts && analysis}
+	{#if parts?.Analysis && analysis}
 		<parts.Analysis {analysis} />
 	{/if}
 
 	<!-- Детали полотна — сразу под «О картине»: нажатие открывает холст на этом месте. -->
-	{#if parts && entity.fragments.length && canvas}
+	{#if parts?.FragmentStrip && entity.fragments.length && canvas}
 		<parts.FragmentStrip
 			fragments={entity.fragments}
 			{canvas}
@@ -369,11 +369,11 @@
 	<Related {entity} />
 	<!-- У картины вместо общих рекомендаций — работы того же художника: с холста уходят в
 	     соседний зал того же автора, а не к «похожей картине вообще». -->
-	{#if parts && artist}
+	{#if parts?.ArtistWorks && artist}
 		<parts.ArtistWorks slug={entity.slug} {artist} works={authorWorks} />
 	{:else}
 		<!-- У книги «Ещё книги автора» — рядом с рекомендациями, а не вместо них. -->
-		{#if parts && bookAuthor}
+		{#if parts?.ArtistWorks && bookAuthor}
 			<parts.ArtistWorks
 				slug={entity.slug}
 				artist={bookAuthor}

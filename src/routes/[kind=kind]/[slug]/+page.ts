@@ -1,11 +1,16 @@
-import { needsKindParts } from '#lib/components/card/kind-parts-check.ts';
+import type { KindParts } from '#lib/components/card/kind-parts.ts';
 import type { PageLoad } from './$types';
 
-// Код частей картины и книги (просмотрщик, разбор, «Читать»…) — только для них: у фильма и
-// сериала этот файл не загружается (kind-parts.ts). Выполняется и при пререндере — HTML полный.
-export const load: PageLoad = async ({ data }) => ({
-	...data,
-	parts: needsKindParts(data.entity.kind)
-		? await import('#lib/components/card/kind-parts.ts')
-		: null
-});
+// Код частей картины (просмотрщик, разбор…) и книги («Читать», «Ещё у автора») — только им, и
+// каждому свой файл: фильм и сериал не грузят ни одного, книга — без кода картины. Выполняется
+// и при пререндере — HTML полный.
+export const load: PageLoad = async ({ data }) => {
+	const kind = data.entity.kind;
+	const parts: KindParts | null =
+		kind === 'painting'
+			? await import('#lib/components/card/kind-parts.ts')
+			: kind === 'book'
+				? await import('#lib/components/card/book-parts.ts')
+				: null;
+	return { ...data, parts };
+};

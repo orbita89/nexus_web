@@ -149,7 +149,7 @@
 	<CardHero sources={trailers} title={entity.title} kind={entity.kind} coverUrl={entity.cover_url}>
 		{@render content()}
 	</CardHero>
-{:else if parts && entity.kind === 'painting' && entity.cover_url}
+{:else if parts?.ArtNav && parts.ArtViewer && entity.kind === 'painting' && entity.cover_url}
 	<!-- Картина — сама страница: холст во всю ширину и почти во всю высоту экрана, название и
 	     кнопки под ним. Щелчок открывает её во весь экран с увеличением — в исходном разрешении,
 	     если оно есть: по обложке выдачи второй шаг увеличения уже расплывается. -->

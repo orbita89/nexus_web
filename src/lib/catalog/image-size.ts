@@ -22,10 +22,18 @@ const WIKI_RE = /^(https:\/\/(?:upload|thumb)\.wikimedia\.org\/.+\/thumb\/.+\/)(
 /** Оригинал Commons (без thumb) — превращаем в адрес превью. */
 const WIKI_ORIG_RE =
 	/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/)([0-9a-f]\/[0-9a-f]{2}\/)([^/]+\.(?:jpe?g|png|webp))$/i;
+/** Обложки OpenLibrary через наш прокси (/covers/ol/…): -S ~45 px, -M ~180 px, -L ~500 px. */
+const OL_RE = /^(.*\/covers\/ol\/[a-z]+\/[a-z]+\/[^/]+?)-[SML](\.jpg)$/;
+/** Обложки с нашего же сервера в деве приходят абсолютными http://localhost/covers/… — на
+ *  https-странице это «небезопасные запросы» (Best Practices). Делаем адрес относительным. */
+const LOCAL_RE = /^https?:\/\/localhost(?::\d+)?(?=\/covers\/)/;
 const YT_RE = /^(https:\/\/i\.ytimg\.com\/vi(?:_webp)?\/[\w-]+\/)(\w+)(\.\w+)$/;
 
 /** Адрес той же картинки шириной не меньше width (если сервис такое умеет), иначе — исходный. */
 export function imageAt(url: string, width: number): string {
+	url = url.replace(LOCAL_RE, '');
+	const ol = OL_RE.exec(url);
+	if (ol) return `${ol[1]}-${width <= 200 ? 'M' : 'L'}${ol[2]}`;
 	if (TMDB_RE.test(url)) {
 		const w = TMDB.find((s) => s >= width) ?? 1280;
 		return url.replace(TMDB_RE, `$1w${w}/`);
@@ -51,7 +59,11 @@ export function imageAt(url: string, width: number): string {
 
 /** Умеем ли менять размер этой картинки. */
 export const resizable = (url: string) =>
-	TMDB_RE.test(url) || WIKI_RE.test(url) || WIKI_ORIG_RE.test(url) || YT_RE.test(url);
+	TMDB_RE.test(url) ||
+	WIKI_RE.test(url) ||
+	WIKI_ORIG_RE.test(url) ||
+	YT_RE.test(url) ||
+	OL_RE.test(url);
 
 /**
  * src и srcset для картинки шириной около width CSS-пикселей: 1x и 2x (телефоны). sizes — сколько
