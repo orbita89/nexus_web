@@ -139,10 +139,12 @@
 	<div
 		class="hero-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[170%] overflow-hidden sm:h-[125%]"
 	>
-		<!-- На широком экране картина целиком по высоте шапки и прижата вправо: её не растягивает
-		     по ширине экрана, поэтому при любой ширине видны и руки, и фигура. Левый край
-		     растворяется в фоне, чтобы не было резкой границы. -->
-		<picture class="hero-art block size-full sm:flex sm:justify-end">
+		<!-- На широком экране картина во всю шапку, но не шире 125vh: чем шире блок, тем сильнее
+		     её увеличивает и обрезает сверху и снизу — так при любой ширине видны руки и фигура.
+		     Левый край растворяется в фоне (без резкой границы и шума в тёмном краю файла). -->
+		<picture
+			class="hero-art block size-full sm:ml-auto sm:w-[min(86%,125vh)] sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_45%)]"
+		>
 			<source
 				type="image/avif"
 				srcset="/cassandra-820.avif 820w, /cassandra.avif 1536w"
@@ -158,7 +160,7 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:w-auto sm:max-w-none sm:origin-top-right sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_35%)]"
+				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:object-[50%_30%]"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
