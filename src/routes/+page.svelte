@@ -142,7 +142,8 @@
 		<!-- Широкий экран — свой кадр той же картины 1536×800 (от рук до пояса, пропорции экрана):
 		     ложится во всю ширину почти без обрезки, поэтому при любой ширине видны руки и фигура и нет
 		     пустого тёмного поля. На большом экране — не шире 150vh («отдалена»), прижата
-		     к правому краю, слева (под текстом) уходит в темноту. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
+		     к правому краю, слева (под текстом) уходит в темноту. Яркость и насыщенность широкого кадра «запечены» в файл:
+		     CSS-фильтр вместе с маской Chrome рисовал кусками — «битые» квадраты. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
 		<picture
 			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:h-[85%] sm:w-full sm:[mask-image:none] xl:ml-auto xl:w-[min(100%,150vh)] xl:[mask-image:linear-gradient(to_right,transparent_0%,#000_30%)]"
 		>
@@ -163,7 +164,7 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full origin-top scale-110 object-cover object-top brightness-[0.88] saturate-[0.78] sm:scale-100 sm:object-[50%_35%]"
+				class="size-full origin-top scale-110 object-cover object-top brightness-[0.88] saturate-[0.78] sm:scale-100 sm:object-[50%_35%] sm:filter-none"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
