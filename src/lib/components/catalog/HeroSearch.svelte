@@ -157,7 +157,7 @@
 		{action}
 		method="GET"
 		role="search"
-		class="flex max-w-xl items-center gap-2 rounded-full bg-base-100/40 p-2 pl-3 ring-1 ring-base-content/10 backdrop-blur-md focus-within:ring-base-content/25"
+		class="flex max-w-xl items-center gap-2 rounded-full bg-base-100/55 p-2 pl-3 ring-1 ring-base-content/15 backdrop-blur-md focus-within:ring-base-content/25"
 	>
 		<!-- kind=films,games — несколько разделов разом; у людей и коллекций своего фильтра нет. -->
 		{#if !solo && kinds.length}<input type="hidden" name="kind" value={kindsParam(kinds)} />{/if}
@@ -203,7 +203,7 @@
 					'btn h-8 min-h-0 shrink-0 rounded-full px-4 font-normal backdrop-blur-md btn-sm',
 					scopes.includes(s.id)
 						? 'border-primary/60 bg-primary/15 text-primary'
-						: 'border-base-content/10 bg-base-100/30 hover:border-primary/40 hover:text-primary'
+						: 'border-base-content/20 bg-base-100/55 hover:border-primary/40 hover:text-primary'
 				]}>{s.title}</button
 			>
 		{/each}
