@@ -127,7 +127,7 @@
 {/snippet}
 
 <section
-	class="relative mx-[calc(50%-50cqw)] -mt-[5.5rem] mb-10 flex min-h-[32rem] w-[100cqw] flex-col justify-end pt-[8rem] pb-8 sm:min-h-[70vh] sm:justify-center sm:pb-12"
+	class="relative mx-[calc(50%-50cqw)] -mt-[5.5rem] mb-10 flex min-h-[28rem] w-[100cqw] flex-col justify-end pt-[8rem] pb-8 sm:min-h-[70vh] sm:justify-center sm:pb-12"
 >
 	<!-- «Кассандра» Эвелин де Морган в авторской неоновой гамме — она даёт глубину, которой
 	     нет у плоской перекраски. Чуть приглушена по насыщенности, чтобы не спорить с
@@ -139,45 +139,30 @@
 	<div
 		class="hero-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[170%] overflow-hidden sm:h-[125%]"
 	>
-		<!-- Картина всегда целиком (по своим пропорциям, без обрезки): на телефоне — во всю ширину
-		     сверху, ниже уходит в фон; на широком экране — во всю высоту шапки, справа, а края
-		     продолжает размытая притушенная копия того же файла (второй загрузки нет). -->
-		<picture class="absolute inset-0 hidden sm:block" aria-hidden="true">
-			<source
-				type="image/avif"
-				srcset="/cassandra-820.avif 820w, /cassandra.avif 1536w"
-				sizes="86vw"
-			/>
-			<source
-				type="image/webp"
-				srcset="/cassandra-820.webp 820w, /cassandra.webp 1536w"
-				sizes="86vw"
-			/>
-			<img
-				src="/cassandra.webp"
-				alt=""
-				class="size-full scale-110 object-cover object-[50%_30%] blur-2xl brightness-[0.5] saturate-[0.7]"
-			/>
-		</picture>
+		<!-- Широкий экран — свой кадр той же картины 1536×800 (от рук до пояса, пропорции экрана):
+		     ложится во всю ширину почти без обрезки, поэтому при любой ширине видны руки и фигура и нет
+		     пустого тёмного поля. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
 		<picture
-			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:absolute sm:top-0 sm:right-[6%] sm:h-full sm:w-auto sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_25%,#000_85%,transparent_100%)]"
+			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:size-full sm:[mask-image:none]"
 		>
+			<source media="(min-width: 40rem)" type="image/avif" srcset="/cassandra-wide.avif" />
+			<source media="(min-width: 40rem)" type="image/webp" srcset="/cassandra-wide.webp" />
 			<source
 				type="image/avif"
 				srcset="/cassandra-820.avif 820w, /cassandra.avif 1536w"
-				sizes="(min-width: 40rem) 86vw, 100vw"
+				sizes="100vw"
 			/>
 			<source
 				type="image/webp"
 				srcset="/cassandra-820.webp 820w, /cassandra.webp 1536w"
-				sizes="(min-width: 40rem) 86vw, 100vw"
+				sizes="100vw"
 			/>
 			<img
 				src="/cassandra.webp"
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full object-cover object-top brightness-[0.88] saturate-[0.78]"
+				class="size-full origin-top scale-110 object-cover object-top brightness-[0.88] saturate-[0.78] sm:scale-100 sm:object-[50%_35%]"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
