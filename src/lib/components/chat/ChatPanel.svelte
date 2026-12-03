@@ -8,6 +8,7 @@
 	import {
 		realtimeState,
 		retryRealtime,
+		syncRealtimeAuth,
 		useRealtime,
 		useRealtimeReplies
 	} from '#lib/realtime/realtime.svelte.ts';
@@ -19,6 +20,9 @@
 	// Правая панель чата на всех страницах. Десктоп (lg) — закреплена справа, сворачивается в
 	// полосу с иконками; уже — выезжающий лист (открывается иконкой в шапке, chat.sheet).
 	onMount(() => chat.restore());
+	// Реалтайм-соединение входит и выходит вместе с сессией. Здесь, а не в корневом layout:
+	// соединение нужно только чату — остальные страницы код реалтайма не грузят.
+	syncRealtimeAuth();
 
 	// Список — у вошедшего; вход, выход — перечитать.
 	$effect(() => {

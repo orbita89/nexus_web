@@ -30,7 +30,11 @@
 	onMount(() => (today = new Date().toISOString().slice(0, 10)));
 </script>
 
-<section id="episodes" aria-labelledby="episodes-title" class="mb-14 scroll-mt-32 md:scroll-mt-28">
+<section
+	id="episodes"
+	aria-labelledby="episodes-title"
+	class="mb-14 scroll-mt-32 offscreen md:scroll-mt-28"
+>
 	<h2 id="episodes-title" class="mb-2 text-2xl font-bold">
 		Серии <span class="font-semibold text-base-content/40">({episodes.length})</span>
 	</h2>

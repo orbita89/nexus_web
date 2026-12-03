@@ -19,7 +19,7 @@ import type {
 import { ApiError, errorMessage, unwrap } from '#lib/api/errors.ts';
 import { api, guestApi, session } from '#lib/auth/session.svelte.ts';
 import type { RealtimeEvent, ReplyMessage } from '#lib/realtime/client.ts';
-import { sendRealtime } from '#lib/realtime/realtime.svelte.ts';
+import { sendRealtime } from '#lib/realtime/send.ts';
 import {
 	dmError,
 	GENERAL,

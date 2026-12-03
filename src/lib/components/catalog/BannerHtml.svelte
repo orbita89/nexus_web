@@ -1,20 +1,21 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { bannerHtmlText, sanitizeBannerHtml } from '#lib/catalog/bannerHtml.ts';
+	import { bannerHtmlText } from '#lib/catalog/bannerHtml.ts';
 
 	// content_html баннера/слайда: в браузере — через DOMPurify, при SSR — только текст.
 	let { html, class: klass = '' }: { html: string; class?: string } = $props();
 
-	let mounted = $state(false);
+	// DOMPurify (~11 КБ br) — отдельным файлом и только когда такой баннер есть на странице.
+	let sanitize = $state<(html: string) => string>();
 	onMount(() => {
-		mounted = true;
+		import('#lib/catalog/bannerSanitize.ts').then((m) => (sanitize = m.sanitizeBannerHtml));
 	});
 </script>
 
 <div class="banner-html {klass}">
-	{#if mounted}
+	{#if sanitize}
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- санитизировано DOMPurify -->
-		{@html sanitizeBannerHtml(html)}
+		{@html sanitize(html)}
 	{:else}
 		<p>{bannerHtmlText(html)}</p>
 	{/if}

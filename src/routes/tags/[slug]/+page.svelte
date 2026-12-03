@@ -50,11 +50,7 @@
 	// Оценки — в строках выдачи поиска (nexus_rating), отдельного запроса нет.
 	const ratings = $derived(ratingsOf(list?.data?.items ?? []));
 
-	const watch = new Watch(
-		() => data.tag.slug,
-		() => data.tag.id,
-		'tags'
-	);
+	const watch = new Watch(() => data.tag.slug, 'tags');
 	const heading = $derived(kind ? `${data.tag.name} · ${kind.title}` : data.tag.name);
 	// description у тега бэкенд ещё не отдаёт (docs/backend-tasks/tags-by-kind.md).
 	const about = $derived((data.tag as TagEntry).description || '');

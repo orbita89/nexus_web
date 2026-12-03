@@ -50,7 +50,7 @@
 			onclick={() => scrollTo({ top: 0, behavior: 'smooth' })}
 			aria-label="Наверх: {title}"
 		>
-			<span class="w-7 shrink-0"><Poster {title} {kind} {coverUrl} small /></span>
+			<span class="w-7 shrink-0"><Poster {title} {kind} {coverUrl} small sizes="1.75rem" /></span>
 			<span class="truncate font-semibold">{title}</span>
 		</button>
 		<WatchButton {watch} compact />

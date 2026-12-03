@@ -1,4 +1,6 @@
 import { error } from '@sveltejs/kit';
+import { publicApi } from '#lib/api/client.ts';
+import { safeBanners } from '#lib/catalog/banners.ts';
 import { loadSection } from '#lib/catalog/section.ts';
 import type { PageServerLoad } from './$types';
 
@@ -13,10 +15,16 @@ export const prerender = 'auto';
 export const load: PageServerLoad = async ({ fetch, url, params, untrack }) => {
 	// untrack: от адреса берём только домен — смена фильтра (query) не перезапрашивает __data.json.
 	const origin = untrack(() => url.origin);
-	const data = await loadSection(fetch, new URL(`/${params.kind}`, origin), params.kind);
+	const section = new URL(`/${params.kind}`, origin);
+	// Баннеры — только здесь, на страницах разделов каталога (docs/banners.md): у карточек,
+	// людей, главной и прочих страниц их нет, и запрос к API за ними там не делается.
+	const [data, banners] = await Promise.all([
+		loadSection(fetch, section, params.kind),
+		safeBanners(publicApi(fetch, section), section.pathname)
+	]);
 	// Сбой поиска не должен попасть в статику: ни ошибкой на странице, ни пустой выдачей (раздел
 	// без фильтров пустым не бывает — пусто значит, что индекс поиска ещё не готов).
 	if (data.list.error) error(503, data.list.error);
 	if (!data.list.data?.items.length) error(503, 'Каталог временно недоступен.');
-	return data;
+	return { ...data, banners };
 };

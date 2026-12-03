@@ -72,7 +72,7 @@
 </script>
 
 <svelte:head>
-	{#if entity.kind !== 'painting' && entity.cover_url}
+	{#if !trailers.length && entity.kind !== 'painting' && entity.cover_url}
 		<!-- Постер — главная картинка (LCP): просим браузер качать его сразу из <head>, не дожидаясь
 		     разметки. Те же src/srcset/sizes, что у Poster, — иначе скачается второй файл. -->
 		<link

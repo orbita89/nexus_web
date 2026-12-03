@@ -4,16 +4,10 @@
 // Изменили на другом устройстве или вкладке — interest.added / interest.removed в user:me.
 import { errorMessage, unwrap } from '#lib/api/errors.ts';
 import { api, session } from '#lib/auth/session.svelte.ts';
-import { useRealtime } from '#lib/realtime/realtime.svelte.ts';
 import { me } from './me.svelte.ts';
 
-/** Что в интересах: путь API и поле id в событиях interest.added / interest.removed. */
-const TARGETS = {
-	entities: 'entity_id',
-	people: 'person_id',
-	tags: 'tag_id'
-} as const;
-export type WatchTarget = keyof typeof TARGETS;
+/** Что в интересах (часть пути API). */
+export type WatchTarget = 'entities' | 'people' | 'tags';
 
 export class Watch {
 	busy = $state(false);
@@ -34,21 +28,11 @@ export class Watch {
 		return !!me.entity(slug).watching;
 	}
 
-	/** Создавать при инициализации компонента: внутри подписка реалтайма. */
-	constructor(slug: () => string, id: () => string, target: WatchTarget = 'entities') {
+	/** Синхронизации между вкладками и устройствами по WebSocket нет (docs/realtime.md):
+	 *  состояние — из снимка «моего» при открытии и после своего нажатия. */
+	constructor(slug: () => string, target: WatchTarget = 'entities') {
 		this.#slug = slug;
 		this.#target = target;
-
-		// ВРЕМЕННО ОТКЛЮЧЕНО (docs/realtime.md): синхронизация колокольчика между вкладками и
-		// устройствами по WebSocket. Включить обратно — вернуть `['user:me']` для вошедшего.
-		useRealtime(
-			() => [],
-			(event) => {
-				if (event.data[TARGETS[target]] !== id()) return;
-				if (event.event === 'interest.added') this.#set(true);
-				if (event.event === 'interest.removed') this.#set(false);
-			}
-		);
 	}
 
 	#set(watching: boolean) {

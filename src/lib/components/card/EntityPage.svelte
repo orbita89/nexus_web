@@ -31,7 +31,6 @@
 
 	import WatchButton from '#lib/components/social/WatchButton.svelte';
 	import ChatActivity from '#lib/components/chat/ChatActivity.svelte';
-	import { useRealtime } from '#lib/realtime/realtime.svelte.ts';
 	import { browserApi, CardLive, freshHeaders, liveQuery } from '#lib/social/card-live.svelte.ts';
 	import { Marks } from '#lib/social/marks.svelte.ts';
 	import { MyReviewState } from '#lib/social/my-review.svelte.ts';
@@ -179,10 +178,7 @@
 
 	// Одно состояние на страницу: «Следить» — шапка и липкая шапка; своя рецензия — «Оценить» в
 	// шапке и форма в ленте.
-	const watch = new Watch(
-		() => entity.slug,
-		() => entity.id
-	);
+	const watch = new Watch(() => entity.slug);
 	// «Посмотреть позже» / «Просмотрено» — своя отметка, с токеном.
 	const viewing = new Marks(() => entity.slug);
 	// Свои голоса за рецензии — одним запросом на карточку, для всех рецензий ленты.
@@ -197,9 +193,9 @@
 		clearTimeout(refreshTimer);
 		refreshTimer = setTimeout(() => live.refresh(), 800);
 	}
-	// ВРЕМЕННО ОТКЛЮЧЕНО (docs/realtime.md): живые обновления карточки по WebSocket. Сокет теперь
-	// только у открытого чата; карточка видит то, что загрузилось при открытии, и свои действия.
-	// Включить обратно — вернуть `[`entity:${entity.slug}`]` для вошедшего вместо `[]`.
+	// Живых обновлений по WebSocket у карточки нет (docs/realtime.md): сокет только у открытого
+	// чата, а код реалтайма на карточку не грузится. Карточка видит то, что загрузилось при
+	// открытии, и свои действия.
 	// Вместо сокета — перечитать, когда вкладка вернулась из фона (была скрыта дольше минуты):
 	// данные свежие, когда на них смотрят, и ни одного запроса, пока вкладка в фоне.
 	$effect(() => {
@@ -211,21 +207,6 @@
 		document.addEventListener('visibilitychange', onVisibility);
 		return () => document.removeEventListener('visibilitychange', onVisibility);
 	});
-	useRealtime(
-		() => [],
-		(event) => {
-			if (event.data.author_id === session.user?.id) return;
-			// entity.reacted — кто-то поставил эмодзи: в событии только id, какое именно — узнаём,
-			// перечитав строку реакций (её версия меняется вместе с live).
-			if (
-				event.event.startsWith('review.') ||
-				event.event.startsWith('thread.') ||
-				event.event === 'entity.reacted'
-			)
-				refreshSoon();
-		},
-		refreshSoon
-	);
 
 	/** og:type по типу работы (Open Graph). */
 	const OG_TYPE: Partial<Record<string, string>> = {
@@ -246,7 +227,6 @@
 	image={entity.cover_url}
 	type={OG_TYPE[entity.kind] ?? 'website'}
 	jsonLd={entityJsonLd(entity, canonicalUrl(page.url, page.url.origin), page.url.origin)}
-	preloadImage={entity.kind !== 'painting'}
 />
 
 <!-- key — у новой карточки всё заново: трейлер, ленивость блоков, «Читать далее». -->

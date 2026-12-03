@@ -54,6 +54,9 @@
 	{#if visible}
 		{@render children?.()}
 	{:else if children}
-		<div class={['animate-pulse rounded-box bg-base-200', placeholder]} aria-hidden="true"></div>
+		<!-- Без animate-pulse: заглушка почти всегда за экраном (содержимое монтируется за 200px до
+		     него), а мерцание всё равно пересчитывает стили на каждом кадре — на телефоне это
+		     заметная доля работы главного потока при загрузке. -->
+		<div class={['rounded-box bg-base-200', placeholder]} aria-hidden="true"></div>
 	{/if}
 </section>

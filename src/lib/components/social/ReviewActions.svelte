@@ -14,7 +14,17 @@
 	// рецензии): снаружи этот ряд не обернуть, ниже него идут комментарии во всю ширину. За свою рецензию голосовать нельзя (числа видно). Гостю — вход.
 	// Свой голос — из общих голосов страницы (MyVotes); нажатие меняет числа сразу, после ответа —
 	// числа сервера, ошибка — откат.
-	let { review, children }: { review: SchemaReview; children?: Snippet } = $props();
+	let {
+		review,
+		oncomments,
+		children
+	}: {
+		review: SchemaReview;
+		/** Число комментариев разошлось с рецензией (написали, удалили или список был устаревшим) —
+		 *  перечитать ленту: свежий ответ попадёт и в кэш шлюза, и после перезагрузки число верное. */
+		oncomments?: () => unknown;
+		children?: Snippet;
+	} = $props();
 
 	const votes = useMyVotes();
 	let open = $state(false);
@@ -122,5 +132,9 @@
 {#if open}<ReviewComments
 		reviewId={review.id}
 		count={comments}
-		oncount={(n) => (comments = n)}
+		oncount={(n) => {
+			if (n === comments) return;
+			comments = n;
+			void oncomments?.();
+		}}
 	/>{/if}

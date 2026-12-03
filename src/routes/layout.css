@@ -358,3 +358,12 @@ select:focus {
 	background: color-mix(in oklab, var(--color-base-content) 20%, transparent);
 	border-radius: 999px;
 }
+
+/* Раздел ниже первого экрана: браузер не считает его стили, раскладку и отрисовку, пока раздел
+   не подойдёт к экрану (content-visibility). auto в contain-intrinsic-size — после первого показа
+   браузер помнит настоящую высоту, и прокрутка не прыгает. Обрезает всё, что вылезает за раздел
+   (paint containment), — поэтому не для блоков с выпадающими меню и всплывающими окнами. */
+@utility offscreen {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 22rem;
+}

@@ -4,6 +4,7 @@
 	import type { CreditGroup } from '#lib/catalog/card.ts';
 	import { roleLabel } from '#lib/catalog/labels.ts';
 	import PersonAvatar from '#lib/components/catalog/PersonAvatar.svelte';
+	import { Near } from '#lib/utils/near.svelte.ts';
 	import { guestApi } from '#lib/auth/session.svelte.ts';
 	import { unwrap } from '#lib/api/errors.ts';
 
@@ -70,6 +71,9 @@
 	const active = $derived(hasCast && (tab === 'cast' || !hasCreators) ? 'cast' : 'creators');
 
 	const open = new SvelteSet<string>();
+	// Фото актёров (до 15–20 штук, ~45 КБ) — только когда блок подходит к экрану: loading="lazy"
+	// у Chrome срабатывает за 1–2 экрана и на телефоне качал их сразу. До этого — инициалы.
+	const near = new Near();
 </script>
 
 {#snippet avatarLine(name: string, photoUrl: string | null | undefined, slug: string, sub?: string)}
@@ -77,7 +81,7 @@
 		href="/people/{slug}"
 		class="group -mx-2 flex items-center gap-3 rounded-box px-2 py-1.5 transition-colors hover:bg-base-content/5"
 	>
-		<PersonAvatar {name} {photoUrl} size="sm" />
+		<PersonAvatar {name} photoUrl={near.ready ? photoUrl : null} size="sm" />
 		<span class="min-w-0">
 			<span class="block truncate text-sm font-medium group-hover:text-primary">{name}</span>
 			{#if sub}
@@ -87,9 +91,12 @@
 	</a>
 {/snippet}
 
+<!-- offscreen: блок обычно ниже первого экрана — пока к нему не подошли, браузер не раскладывает
+     его и не качает аватары (их до 15–20 штук). -->
 <div
+	bind:this={near.el}
 	id="credits"
-	class="grid scroll-mt-32 gap-x-8 gap-y-6 rounded-box bg-base-200 p-5 ring-1 ring-base-content/5 sm:grid-cols-2 sm:p-7 md:scroll-mt-28 lg:grid-cols-3"
+	class="grid scroll-mt-32 gap-x-8 gap-y-6 rounded-box bg-base-200 p-5 ring-1 ring-base-content/5 offscreen sm:grid-cols-2 sm:p-7 md:scroll-mt-28 lg:grid-cols-3"
 	role="group"
 	aria-label="Съёмочная группа и актёры"
 >

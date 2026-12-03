@@ -61,11 +61,7 @@
 	]);
 	const tab = $derived(tabs.find((t) => t.key === picked)?.key ?? tabs[0]?.key);
 	const active = $derived(data.roles.find((r) => r.role === tab));
-	const watch = new Watch(
-		() => person.slug,
-		() => person.id,
-		'people'
-	);
+	const watch = new Watch(() => person.slug, 'people');
 </script>
 
 <Seo

@@ -24,7 +24,8 @@
 		showAuthor = !showEntity,
 		flat = false,
 		lines = 6,
-		onremoved = invalidateAll
+		onremoved = invalidateAll,
+		oncomments
 	}: {
 		review: SchemaReview;
 		/** О каком произведении рецензия (профиль, лента). */
@@ -37,6 +38,8 @@
 		lines?: 3 | 6;
 		/** После удаления модератором: перечитать список (по умолчанию — load страницы). */
 		onremoved?: () => unknown;
+		/** Число комментариев изменилось — перечитать список (лента карточки: он кэшируется). */
+		oncomments?: () => unknown;
 		/** Своя рецензия: открыть её редактор прямо здесь, а не искать в панели «Оценить». */
 		onedit?: () => void;
 	} = $props();
@@ -128,7 +131,7 @@
 		</div>
 		<!-- «Изменить» — внутрь ряда реакций: обёрнутый снаружи flex забирал в ту же строку и
 		     раскрытые комментарии, и они уезжали вправо от 👍/👎. -->
-		<ReviewActions {review}>
+		<ReviewActions {review} {oncomments}>
 			{#if own}
 				<button class="link text-sm text-primary link-hover" onclick={onedit}>Изменить</button>
 			{/if}

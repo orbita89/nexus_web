@@ -15,6 +15,7 @@ import {
 	type ReplyMessage,
 	type SocketLike
 } from './client.ts';
+import { setRealtimeSender } from './send.ts';
 import { TabRealtime, type ChannelLike } from './tabs.ts';
 
 export type { RealtimeEvent, RealtimeStatus, ReplyMessage };
@@ -54,6 +55,9 @@ function realtime(): TabRealtime | null {
 		setInterval: (fn, ms) => setInterval(fn, ms),
 		clearInterval: (id) => clearInterval(id as ReturnType<typeof setInterval>)
 	});
+	// Соединение создаётся при первой подписке (открыли чат), а не на каждой странице: вход
+	// к этому моменту уже известен — передаём сразу, дальше следит syncRealtimeAuth.
+	rt.setAuth(session.status === 'authed');
 	rt.onStatus((status) => (realtimeState.status = status));
 	document.addEventListener('visibilitychange', () =>
 		rt.setVisible(document.visibilityState === 'visible')
@@ -90,6 +94,8 @@ export function useRealtime(
 export function sendRealtime(message: object): boolean {
 	return instance?.send(message) ?? false;
 }
+// chat.svelte.ts отправляет через send.ts, не импортируя этот модуль (см. там).
+setRealtimeSender(sendRealtime);
 
 /** «Повторить» после offline, «Подключиться здесь» после replaced. */
 export function retryRealtime() {
@@ -103,11 +109,13 @@ export function useRealtimeReplies(listener: (message: ReplyMessage) => void) {
 
 /**
  * Вход соединения следует за сессией (токен уходит в уже открытый сокет; сам вход сокет не
- * открывает). Вызывается один раз — в корневом +layout.svelte.
+ * открывает). Вызывается один раз — в ChatPanel (единственный пользователь соединения).
  */
 export function syncRealtimeAuth() {
 	$effect(() => {
 		const authed = session.status === 'authed';
-		untrack(() => realtime()?.setAuth(authed));
+		// Только если соединение уже есть: создавать его ради входа/выхода незачем — без подписчиков
+		// (сейчас это открытый чат) ни сокета, ни BroadcastChannel, ни слушателей на странице.
+		untrack(() => instance?.setAuth(authed));
 	});
 }

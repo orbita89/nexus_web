@@ -20,14 +20,13 @@
 	import ThreadItem from '#lib/components/social/ThreadItem.svelte';
 	import ReviewComposer from './ReviewComposer.svelte';
 
-	// Рецензии и обсуждения — одна компактная плашка:
-	// - две вкладки «Рецензии N / Обсуждения N», по умолчанию открыты рецензии;
-	// - строка «Что думаете о фильме?» с пилюлями «Рецензия» и «Обсуждение» — вместо больших
-	//   кнопок; рецензия пишется прямо здесь (ReviewComposer на месте строки);
-	// - до SHOWN записей через тонкие линии, свежее сверху (рецензия — по дате, тема — по последнему
-	//   сообщению), текст рецензии — 3 строки;
+	// Рецензии и обсуждения в стиле обсуждения подборки:
+	// - две вкладки-пилюли «Рецензии N / Обсуждения N», по умолчанию открыты рецензии;
+	// - сверху капсула «Что думаете? Напишите рецензию…» — открывает форму рецензии с оценкой
+	//   на её месте (ReviewComposer); во вкладке обсуждений — «Начать обсуждение…»;
+	// - до SHOWN записей отдельными карточками, свежее сверху, текст рецензии — 3 строки;
 	// - «Все рецензии (N) →» / «Все обсуждения (N) →» — только в своей вкладке и только если записей
-	//   больше, чем видно. В каждой вкладке — только свои записи, вперемешку их нет.
+	//   больше, чем видно.
 	// Только в браузере (ClientSection).
 	let {
 		slug,
@@ -137,10 +136,12 @@
 	// правка идёт кнопкой «Изменить» на самой записи.
 	const mine = $derived(!!my.review?.body);
 
-	// «Рецензия» — главное действие строки: тот же переливающийся оранжевый, что у «Сохранить»
-	// в заметке. «Обсуждение» рядом остаётся спокойной кнопкой, чтобы они не спорили.
-	const pillPrimary =
-		'btn-shimmer inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-md shadow-primary/25 transition hover:brightness-110';
+	// Капсула «поля ввода» и круглая кнопка в ней — как в обсуждении подборки. Кнопка —
+	// переливающийся оранжевый, как «Сохранить» в заметке: написать рецензию — главное действие.
+	const capsule =
+		'flex items-center gap-2 rounded-3xl bg-base-200/70 p-1.5 pl-3 ring-1 ring-base-content/10 transition hover:ring-base-content/30';
+	const round =
+		'btn-shimmer flex size-10 shrink-0 items-center justify-center rounded-full shadow-md shadow-primary/25';
 </script>
 
 {#snippet pen()}
@@ -170,146 +171,113 @@
 	>
 {/snippet}
 
-<!-- Та же градиентная рамка, что у заметки: лента — место, где человек пишет сам, и она
-     собрана в один блок с полем ввода. -->
-<div class="gradient-frame rounded-2xl shadow-[0_0_38px_-24px] shadow-primary/40">
-	<div class="divide-y divide-base-content/10 rounded-[calc(1rem-1px)] bg-base-200 px-5 sm:px-6">
-		<!-- Вкладки -->
-		<div role="tablist" aria-label="Что показывать" class="flex gap-5 pt-4">
-			{#each tabs as tab (tab.value)}
-				<button
-					role="tab"
-					aria-selected={filter === tab.value}
-					class={[
-						'-mb-px border-b-2 pb-3 text-sm font-semibold transition-colors',
-						filter === tab.value
-							? 'border-primary text-base-content'
-							: 'border-transparent text-base-content/50 hover:text-base-content'
-					]}
-					onclick={() => (filter = tab.value)}
-					>{tab.title}{#if tab.total}<span class="ml-1.5 font-normal text-base-content/40"
-							>{tab.total}</span
-						>{/if}</button
-				>
-			{/each}
-		</div>
+<!-- Вид — как обсуждение подборки (CollectionComments): вкладки-пилюли со счётчиком, поле ввода
+     капсулой сверху, каждая запись — отдельной карточкой. Но это рецензии: «поле» не отправляет
+     сообщение, а открывает форму рецензии с оценкой (ReviewComposer), а у записи — оценка,
+     спойлер, «Читать полностью» и 👍/👎. -->
+<div>
+	<!-- Вкладки -->
+	<div role="tablist" aria-label="Что показывать" class="mb-4 flex flex-wrap gap-2">
+		{#each tabs as tab (tab.value)}
+			<button
+				role="tab"
+				aria-selected={filter === tab.value}
+				class={[
+					'inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 transition-colors',
+					filter === tab.value
+						? 'bg-base-content/10 text-base-content ring-base-content/15'
+						: 'text-base-content/60 ring-base-content/10 hover:bg-base-content/5 hover:text-base-content'
+				]}
+				onclick={() => (filter = tab.value)}
+				>{tab.title}{#if tab.total}<span
+						class="rounded-full bg-base-content/10 px-2 py-0.5 text-xs font-medium text-base-content/70 tabular-nums"
+						>{tab.total}</span
+					>{/if}</button
+			>
+		{/each}
+	</div>
 
-		<!-- «Что думаете о фильме?» — или форма рецензии на её месте. -->
+	<!-- Поле ввода — сверху, капсулой с круглой кнопкой, как в обсуждении подборки. -->
+	<div class="mb-5">
 		{#if released && my.composing}
-			<ReviewComposer {my} {released} />
+			<div class="rounded-2xl bg-base-200/60 px-4 ring-1 ring-base-content/10 sm:px-5">
+				<ReviewComposer {my} {released} />
+			</div>
 		{:else if filter === 'thread'}
 			<!-- Вкладка обсуждений — своё действие: начать тему. Рецензии её не касаются. -->
 			{#if canThread}
-				<div class="flex py-3">
-					<a
-						href={session.status === 'guest' ? loginUrl(page.url) : newThread}
-						class={pillPrimary}
-						aria-label="Начать обсуждение">{@render bubble()}Обсуждение</a
+				<a
+					href={session.status === 'guest' ? loginUrl(page.url) : newThread}
+					class={capsule}
+					aria-label="Начать обсуждение"
+				>
+					<span class="min-w-0 flex-1 truncate py-2 text-sm text-base-content/50"
+						>Начать обсуждение…</span
 					>
-				</div>
+					<span class={round}>{@render bubble()}</span>
+				</a>
 			{/if}
 		{:else if mine}
-			<!-- Рецензия у человека одна и она уже написана: ни приглашения, ни кнопки — правка
-			     идёт кнопкой «Изменить» на самой записи ниже. -->
+			<!-- Рецензия у человека одна и она уже написана: правка — кнопкой «Изменить» на ней. -->
+		{:else if session.status === 'guest'}
+			<a
+				href={loginUrl(page.url)}
+				class="block rounded-2xl bg-base-200/60 px-5 py-4 text-sm text-base-content/60 ring-1 ring-base-content/5 transition hover:text-base-content"
+				>Войдите, чтобы написать рецензию или начать обсуждение →</a
+			>
+		{:else if released && session.status === 'authed' && my.loaded}
+			<button class={[capsule, 'w-full text-left']} onclick={() => (my.composing = true)}>
+				{#if session.user}<Avatar user={session.user} size="w-8" />{/if}
+				<span class="min-w-0 flex-1 truncate py-2 text-sm text-base-content/50"
+					>Что думаете? Напишите рецензию…</span
+				>
+				<span class={round} aria-label="Написать рецензию">{@render pen()}</span>
+			</button>
 		{:else}
-			<div class="flex flex-wrap items-center gap-3 py-3">
-				{#if session.status === 'authed' && session.user}
-					<Avatar user={session.user} size="w-8" />
-				{:else}
-					<span class="size-8 shrink-0 rounded-full bg-base-content/10" aria-hidden="true"></span>
-				{/if}
-				{#if session.status === 'guest'}
-					<a
-						href={loginUrl(page.url)}
-						class="min-w-0 flex-1 truncate rounded-full bg-base-100 px-4 py-2 text-sm text-base-content/50 ring-1 ring-primary/35 transition-colors hover:text-base-content hover:ring-primary/60"
-						>Войдите, чтобы написать рецензию или начать обсуждение</a
-					>
-				{:else if released && session.status === 'authed' && my.loaded}
-					<!-- Строка-приглашение выглядит полем ввода: серая надпись без рамки читалась как
-				     подпись, и нажать на неё никто не пробовал. -->
-					<button
-						class="min-w-0 flex-1 truncate rounded-full bg-base-100 px-4 py-2 text-left text-sm text-base-content/50 ring-1 ring-primary/35 transition-colors hover:text-base-content hover:ring-primary/60"
-						onclick={() => (my.composing = true)}>Что думаете о фильме?</button
-					>
-				{:else}
-					<span
-						class="min-w-0 flex-1 truncate rounded-full bg-base-100/50 px-4 py-2 text-sm text-base-content/35 ring-1 ring-base-300"
-						>{released ? 'Что думаете о фильме?' : 'Рецензии откроются после премьеры'}</span
-					>
-				{/if}
-
-				<div class="flex gap-2">
-					{#if released}
-						{#if session.status === 'guest'}
-							<a href={loginUrl(page.url)} class={pillPrimary} aria-label="Написать рецензию"
-								>{@render pen()}Рецензия</a
-							>
-						{:else if session.status === 'authed' && my.loaded}
-							<button
-								class={pillPrimary}
-								aria-label="Написать рецензию"
-								onclick={() => (my.composing = true)}>{@render pen()}Рецензия</button
-							>
-						{/if}
-					{/if}
-				</div>
-			</div>
-		{/if}
-
-		<!-- Записи -->
-		<!-- Темы ещё не грузили (вкладку только открыли) — тоже «грузится», а не ошибка. -->
-		{#if !feed.current || (feed.current.data === null && !feed.current.error)}
-			<div aria-hidden="true">
-				{#each { length: 3 }, i (i)}
-					<div class="flex flex-col gap-2.5 py-4">
-						<div class="flex items-center gap-3">
-							<div class="size-9 skeleton rounded-full"></div>
-							<div class="h-3.5 w-32 skeleton"></div>
-						</div>
-						<div class="h-3 w-full skeleton"></div>
-						<div class="h-3 w-3/5 skeleton"></div>
-					</div>
-				{/each}
-			</div>
-		{:else if feed.current.error}
-			<div class="py-4"><LoadError message={feed.current.error} onretry={feed.retry} /></div>
-		{:else if entries.length}
-			<ul class="divide-y divide-base-content/10" aria-label="Рецензии и обсуждения">
-				{#each entries as entry (entry.kind + (entry.kind === 'review' ? entry.review.id : entry.thread.id))}
-					<li class="min-w-0">
-						{#if entry.kind === 'review'}
-							<ReviewCard
-								review={entry.review}
-								flat
-								lines={3}
-								onremoved={() => live.refresh()}
-								onedit={() => (my.composing = true)}
-							/>
-						{:else}
-							<ThreadItem thread={entry.thread} flat />
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{:else}
-			<p class="py-6 text-center text-sm text-base-content/45">
-				{filter === 'thread' ? 'Обсуждений пока нет.' : 'Рецензий пока нет — напишите первую.'}
-			</p>
-		{/if}
-
-		{#if moreReviews || moreThreads}
-			<p class="flex flex-wrap gap-x-6 gap-y-1 py-3 text-sm">
-				{#if moreReviews}
-					<a href="{page.url.pathname}/reviews" class="link link-primary link-hover"
-						>Все рецензии ({reviewsTotal}) →</a
-					>
-				{/if}
-				{#if moreThreads}
-					<a href="{page.url.pathname}/threads" class="link link-primary link-hover"
-						>Все обсуждения ({threadsTotal}) →</a
-					>
-				{/if}
+			<p
+				class="rounded-2xl bg-base-200/40 px-5 py-4 text-sm text-base-content/50 ring-1 ring-base-content/5"
+			>
+				{released ? 'Что думаете о фильме?' : 'Рецензии откроются после премьеры'}
 			</p>
 		{/if}
 	</div>
+
+	<!-- Записи -->
+	<!-- Темы ещё не грузили (вкладку только открыли) — тоже «грузится», а не ошибка. -->
+	{#if !feed.current || (feed.current.data === null && !feed.current.error)}
+		<div class="h-24 w-full skeleton rounded-2xl" aria-hidden="true"></div>
+	{:else if feed.current.error}
+		<LoadError message={feed.current.error} onretry={feed.retry} />
+	{:else if entries.length}
+		<ul class="flex flex-col gap-2" aria-label={filter === 'thread' ? 'Обсуждения' : 'Рецензии'}>
+			{#each entries as entry (entry.kind + (entry.kind === 'review' ? entry.review.id : entry.thread.id))}
+				<li class="min-w-0 rounded-2xl bg-base-200/50 p-3 ring-1 ring-base-content/5 sm:p-4">
+					{#if entry.kind === 'review'}
+						<ReviewCard
+							review={entry.review}
+							flat
+							lines={3}
+							onremoved={() => live.refresh()}
+							oncomments={() => live.refresh()}
+							onedit={() => (my.composing = true)}
+						/>
+					{:else}
+						<ThreadItem thread={entry.thread} flat />
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p class="rounded-2xl bg-base-200/40 px-5 py-8 text-center text-sm text-base-content/45">
+			{filter === 'thread' ? 'Обсуждений пока нет.' : 'Рецензий пока нет — напишите первую.'}
+		</p>
+	{/if}
+
+	{#if moreReviews || moreThreads}
+		<a
+			href="{page.url.pathname}/{moreReviews ? 'reviews' : 'threads'}"
+			class="mx-auto mt-4 block w-fit rounded-full px-5 py-2 text-sm text-base-content/60 ring-1 ring-base-content/10 transition hover:bg-base-content/5 hover:text-base-content"
+			>{moreReviews ? `Все рецензии (${reviewsTotal})` : `Все обсуждения (${threadsTotal})`} →</a
+		>
+	{/if}
 </div>

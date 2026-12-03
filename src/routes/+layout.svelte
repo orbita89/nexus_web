@@ -4,38 +4,53 @@
 	import Navbar from '#lib/components/Navbar.svelte';
 	import type { Component } from 'svelte';
 	import { chat } from '#lib/chat/chat.svelte.ts';
-	import { syncRealtimeAuth } from '#lib/realtime/realtime.svelte.ts';
 	import { session } from '#lib/auth/session.svelte.ts';
 	import { me } from '#lib/social/me.svelte.ts';
 	import { dropLegacyStorage } from '#lib/utils/legacy-storage.ts';
 	import { onMount } from 'svelte';
 	import { KINDS } from '#lib/catalog/kinds.ts';
-	import BannerCarousel from '#lib/components/catalog/BannerCarousel.svelte';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
 
-	// Реалтайм-соединение входит и выходит вместе с сессией.
-	syncRealtimeAuth();
 	// Снимок «моего» (me.svelte.ts): вход, выход, смена пользователя; при возврате на вкладку —
 	// перечитать, если устарел (запрос с If-None-Match, обычно 304).
 	$effect(() => {
 		if (session.status === 'loading') return;
 		me.sync(session.status === 'authed' ? (session.user?.username ?? null) : null);
 	});
-	// Панель чата (~70 КБ кода) — не в первую загрузку: подгружаем, когда страница загрузилась и
-	// браузер свободен. Место под неё справа зарезервировано отступом, вёрстка не прыгает.
+	// Панель чата (~70 КБ кода) — не в первую загрузку. На десктопе (lg) она видна сразу —
+	// подгружаем, когда страница загрузилась и браузер свободен; место справа зарезервировано
+	// отступом, вёрстка не прыгает. Уже lg панель — выезжающий лист за краем экрана: грузим её
+	// (и её запросы к API) только когда лист впервые открыли иконкой в шапке.
 	let ChatPanel = $state<Component>();
+	let chatWanted = $state(false);
+	const loadChat = () =>
+		void import('#lib/components/chat/ChatPanel.svelte').then((m) => (ChatPanel = m.default));
+	$effect(() => {
+		if (chat.sheet && !chatWanted) {
+			chatWanted = true;
+			loadChat();
+		}
+	});
 	onMount(() => {
-		const load = () =>
-			void import('#lib/components/chat/ChatPanel.svelte').then((m) => (ChatPanel = m.default));
+		const wide = matchMedia('(min-width: 64rem)');
 		const later = () =>
 			'requestIdleCallback' in window
-				? requestIdleCallback(load, { timeout: 2000 })
-				: setTimeout(load, 500);
-		if (document.readyState === 'complete') later();
-		else addEventListener('load', later, { once: true });
+				? requestIdleCallback(loadChat, { timeout: 2000 })
+				: setTimeout(loadChat, 500);
+		const start = () => {
+			if (chatWanted) return;
+			chatWanted = true;
+			if (document.readyState === 'complete') later();
+			else addEventListener('load', later, { once: true });
+		};
+		if (wide.matches) start();
+		// Окно расширили до десктопа — панель должна появиться.
+		const onWide = () => wide.matches && start();
+		wide.addEventListener('change', onWide);
+		return () => wide.removeEventListener('change', onWide);
 	});
 
 	onMount(() => {
@@ -55,10 +70,7 @@
 		(page.data as { collection?: { is_featured?: boolean } | null }).collection?.is_featured ===
 			true
 	);
-	const isAdmin = $derived(
-		page.url.pathname === '/admin' || page.url.pathname.startsWith('/admin/')
-	);
-	// Читалка — на весь экран: без шапки, чата, баннеров и подвала (она сама рисует свою шапку).
+	// Читалка — на весь экран: без шапки, чата и подвала (она сама рисует свою шапку).
 	const reading = $derived(page.route.id === '/[kind=kind]/[slug]/read');
 </script>
 
@@ -96,10 +108,6 @@
 		aria-hidden="true"
 	></div>
 	<main class="mx-auto w-full max-w-[150rem] flex-1 px-4 py-6 lg:px-8 2xl:px-12">
-		<!-- Баннеры по пути страницы (+layout.server.ts); в админке не показываем. -->
-		{#if !isAdmin && !reading}
-			<BannerCarousel banners={data.banners} />
-		{/if}
 		{@render children()}
 	</main>
 	{#if !hideFooter && !reading}

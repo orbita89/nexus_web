@@ -7,6 +7,7 @@
 	import { sectionPage } from '#lib/catalog/search.ts';
 	import { filterUrl } from '#lib/catalog/url.ts';
 	import { guestApi } from '#lib/auth/session.svelte.ts';
+	import BannerCarousel from '#lib/components/catalog/BannerCarousel.svelte';
 	import CatalogFilters from '#lib/components/catalog/CatalogFilters.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
 	import LoadError from '#lib/components/catalog/LoadError.svelte';
@@ -94,6 +95,8 @@
 		? `: ${tagName}`
 		: ''} — оценки, рецензии и обсуждения."
 />
+
+<BannerCarousel banners={page0.banners} />
 
 <!-- Шапка раздела: название крупно и число работ рядом, сортировка — справа в той же строке.
      Под баннером она связывает витрину, фильтры и сетку в одно целое. -->

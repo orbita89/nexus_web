@@ -42,13 +42,15 @@
 		bind:this={near.el}
 		id="recommendations"
 		aria-labelledby="recommendations-title"
-		class="mb-14 scroll-mt-32 md:scroll-mt-28"
+		class="mb-14 scroll-mt-32 offscreen md:scroll-mt-28"
 	>
 		<h2 id="recommendations-title" class="mb-4 text-2xl font-bold">Рекомендации</h2>
 		{#if loading}
+			<!-- Неподвижные плитки, не skeleton: ряд ниже первого экрана, а анимация skeleton
+			     перерисовывает каждую плитку на каждом кадре, пока грузится страница. -->
 			<ul class="flex gap-4 overflow-hidden pt-1.5 pb-3" aria-hidden="true">
 				{#each { length: PLACES }, i (i)}
-					<li class="aspect-2/3 w-32 shrink-0 skeleton rounded-box sm:w-36 lg:w-40"></li>
+					<li class="aspect-2/3 w-32 shrink-0 rounded-box bg-base-200 sm:w-36 lg:w-40"></li>
 				{/each}
 			</ul>
 		{:else}
