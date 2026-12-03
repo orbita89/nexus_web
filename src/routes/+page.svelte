@@ -142,7 +142,7 @@
 		<picture class="hero-art block size-full sm:ml-auto sm:w-[86%]">
 			<source
 				type="image/avif"
-				srcset="/cassandra-820.avif 820w, /cassandra.avif 1536w"
+				srcset="/cassandra-820.avif 820w, /cassandra-1200.avif 1200w, /cassandra.avif 1536w"
 				sizes="(min-width: 40rem) 86vw, 100vw"
 			/>
 			<source
