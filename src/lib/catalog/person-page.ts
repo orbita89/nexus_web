@@ -10,7 +10,11 @@ import { filmography, WORKS_SHOWN } from './labels.ts';
 export type CardEntity = Pick<
 	SchemaEntitySummary,
 	'id' | 'slug' | 'kind' | 'title' | 'cover_url' | 'release_date'
-> & { cover_width?: number | null; cover_height?: number | null };
+> & {
+	cover_width?: number | null;
+	cover_height?: number | null;
+	authors?: { slug: string; name: string }[];
+};
 
 /** Работа человека в своей роли: плитка и подпись (персонаж). */
 export interface PersonWork {
@@ -38,7 +42,9 @@ export const slim = (e: Entity): CardEntity => ({
 	cover_url: e.cover_url,
 	release_date: e.release_date,
 	cover_width: e.cover_width ?? null,
-	cover_height: e.cover_height ?? null
+	cover_height: e.cover_height ?? null,
+	// Авторы книги — плитка подписывает ими книгу (есть в рядах книг, у людей — нет).
+	...(Array.isArray(e.authors) && { authors: e.authors as { slug: string; name: string }[] })
 });
 
 /** Абзац биографии «🎬Главные проекты🎬: «…» (год), …». */

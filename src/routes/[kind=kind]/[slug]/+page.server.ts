@@ -1,3 +1,4 @@
+import { slim } from '#lib/catalog/person-page.ts';
 import { redirect } from '@sveltejs/kit';
 import { BACKEND_URL, PRERENDER_ENTITIES } from '$app/env/private';
 import { createApi, publicApi } from '#lib/api/client.ts';
@@ -111,7 +112,14 @@ export const load: PageServerLoad = async ({ fetch, url, params }) => {
 					.catch(() => [])
 			: undefined;
 
-	return { entity: trimCast(forPage(entity)), seasons, authorWorks, similar };
+	// Ряды работ («Ещё у автора», «Похожие»): в HTML — только поля плитки (slim), без
+	// оригинального названия, статуса и IMDb — на картине это ~1 КБ из 12.
+	return {
+		entity: trimCast(forPage(entity)),
+		seasons,
+		authorWorks: authorWorks.map(slimWork),
+		similar: similar?.map(slimWork)
+	};
 };
 
 /** Похожих картин в статике (как Recommendations и ArtNav). */
@@ -142,4 +150,9 @@ function forPage<T extends { metadata: unknown }>(entity: T): T {
 	const file = meta.file as { size?: number | null } | null | undefined;
 	if (file) meta.file = { size: file.size ?? null };
 	return { ...rest, metadata: meta } as unknown as T;
+}
+
+/** Поля плитки ряда (+ kind и даты — по ним листает ArtNav и подписывает ряды). */
+function slimWork<T extends Parameters<typeof slim>[0]>(e: T) {
+	return slim(e) as T;
 }
