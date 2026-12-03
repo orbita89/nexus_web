@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
 	import { formatDate, summary, WORKS_SHOWN } from '#lib/catalog/labels.ts';
+	import { errorMessage, unwrap } from '#lib/api/errors.ts';
+	import { guestApi } from '#lib/auth/session.svelte.ts';
+	import { fullFilmography, isBioHead, type PersonRole } from '#lib/catalog/person-page.ts';
 	import Awards from '#lib/components/card/Awards.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
 	import ClientSection from '#lib/components/catalog/ClientSection.svelte';
@@ -21,47 +24,54 @@
 	let { data }: PageProps = $props();
 
 	// Фильмография по ролям (data.roles): главная роль человека — первой, внутри — новые сверху.
-	// Длинный список — первые WORKS_SHOWN, остальное — «Показать всех» без запросов.
+	// Длинный список — первые WORKS_SHOWN (только они в статике), остальное — «Показать всех».
 	const person = $derived(data.person);
 	// Абзацы биографии «🏆Главные награды🏆: …» и «🎬Главные проекты🎬: …» дублируют данные страницы:
-	// награды — блок «Награды», проекты — вкладка «Главные проекты» (если нашли эти работы у человека).
+	// награды — блок «Награды», проекты — вкладка «Главные проекты» (их нашёл сервер, data.topWorks).
 	const paras = $derived((person.bio ?? '').split(/\n\s*\n/));
-	const isHead = (p: string, head: string) =>
-		new RegExp(`^\\s*\\p{Extended_Pictographic}*\\s*${head}`, 'u').test(p);
-	const topPara = $derived(paras.find((p) => isHead(p, 'Главные проекты')));
-	const topWorks = $derived.by(() => {
-		if (!topPara) return [];
-		const all = new Map(person.credits.map((c) => [c.entity.id, c.entity]));
-		const found: (typeof person.credits)[number]['entity'][] = [];
-		for (const m of topPara.matchAll(/«([^»]+)»(?:\s*\((\d{4})\))?/g)) {
-			const title = m[1].trim().toLowerCase();
-			const hit = [...all.values()].find(
-				(e) =>
-					e.title.toLowerCase() === title &&
-					(!m[2] || !e.release_date || e.release_date.startsWith(m[2]))
-			);
-			if (hit && !found.includes(hit)) found.push(hit);
-		}
-		return found;
-	});
+	const topWorks = $derived(data.topWorks);
+	const topPara = $derived(paras.find((p) => isBioHead(p, 'Главные проекты')));
 	const bio = $derived(
 		paras
-			.filter((p) => !isHead(p, 'Главные награды') && !(topWorks.length && p === topPara))
+			.filter((p) => !isBioHead(p, 'Главные награды') && !(topWorks.length && p === topPara))
 			.join('\n\n')
 			.trim()
 	);
-	// Оценки работ — в самой статической странице (PersonDetail.entity_ratings), без запроса.
-	const ratings = $derived(person.entity_ratings);
+	// «Показать всех»: в статике — по WORKS_SHOWN работ на роль, полный список (с оценками) —
+	// один запрос за человеком при первом нажатии.
+	let full = $state<{ roles: PersonRole[]; ratings: typeof person.entity_ratings } | null>(null);
+	let loadingAll = $state(false);
+	let allError = $state('');
+	async function loadAll() {
+		if (full || loadingAll) return;
+		loadingAll = true;
+		allError = '';
+		try {
+			const got = await unwrap(
+				guestApi.catalog.GET('/api/v1/catalog/people/{slug}', {
+					params: { path: { slug: person.slug } }
+				})
+			);
+			full = { roles: fullFilmography(got.credits), ratings: got.entity_ratings };
+		} catch (e) {
+			allError = errorMessage(e);
+		} finally {
+			loadingAll = false;
+		}
+	}
+	const roles = $derived(full?.roles ?? data.roles);
+	// Оценки работ — в самой статической странице (только показанных), без запроса.
+	const ratings = $derived(full?.ratings ?? person.entity_ratings);
 	const open = new SvelteSet<string>();
 	// Роли — вкладки на одном уровне; открыта главная (первая), если выбранной у этого человека нет.
 	let picked = $state<string>();
 	const TOP = 'top';
 	const tabs = $derived([
 		...(topWorks.length ? [{ key: TOP, title: 'Главные проекты', n: topWorks.length }] : []),
-		...data.roles.map((r) => ({ key: r.role, title: r.title, n: r.works.length }))
+		...data.roles.map((r) => ({ key: r.role, title: r.title, n: r.total }))
 	]);
 	const tab = $derived(tabs.find((t) => t.key === picked)?.key ?? tabs[0]?.key);
-	const active = $derived(data.roles.find((r) => r.role === tab));
+	const active = $derived(roles.find((r) => r.role === tab));
 	const watch = new Watch(() => person.slug, 'people');
 </script>
 
@@ -173,7 +183,7 @@
 			{#if tabs.length === 1}
 				<h3 class="mb-3 flex items-baseline gap-2 text-lg font-semibold">
 					{role.title}
-					<span class="text-sm font-normal text-base-content/40">{role.works.length}</span>
+					<span class="text-sm font-normal text-base-content/70">{role.total}</span>
 				</h3>
 			{/if}
 			<EntityGrid
@@ -182,15 +192,22 @@
 				caption={(e) => captions.get(e.id)}
 				{ratings}
 			/>
-			{#if role.works.length > WORKS_SHOWN}
+			{#if role.total > WORKS_SHOWN}
 				<button
 					type="button"
 					class="btn mt-4 btn-outline btn-sm"
 					aria-expanded={all}
-					onclick={() => (all ? open.delete(role.role) : open.add(role.role))}
+					disabled={loadingAll}
+					onclick={async () => {
+						if (all) return open.delete(role.role);
+						await loadAll();
+						if (full) open.add(role.role);
+					}}
 				>
-					{all ? 'Свернуть' : `Показать всех (${role.works.length})`}
+					{#if loadingAll}<span class="loading loading-xs loading-spinner"></span>{/if}
+					{all ? 'Свернуть' : `Показать всех (${role.total})`}
 				</button>
+				{#if allError}<p role="alert" class="mt-2 text-sm text-error">{allError}</p>{/if}
 			{/if}
 		</section>
 	{:else}

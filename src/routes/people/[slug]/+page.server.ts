@@ -1,6 +1,6 @@
 import { publicApi } from '#lib/api/client.ts';
 import { unwrap } from '#lib/api/errors.ts';
-import { filmography } from '#lib/catalog/labels.ts';
+import { personPage } from '#lib/catalog/person-page.ts';
 import { orError } from '#lib/catalog/load.ts';
 import type { PageServerLoad } from './$types';
 
@@ -20,5 +20,7 @@ export const load: PageServerLoad = async ({ fetch, url, params }) => {
 		),
 		'Такого человека в каталоге нет.'
 	);
-	return { person, roles: filmography(person.credits) };
+	// В HTML — по WORKS_SHOWN работ на роль и только поля плитки (person-page.ts); остальное —
+	// по «Показать всех».
+	return personPage(person);
 };
