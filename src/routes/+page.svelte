@@ -139,12 +139,28 @@
 	<div
 		class="hero-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[170%] overflow-hidden sm:h-[125%]"
 	>
-		<!-- На широком экране картина во всю шапку, но не шире 140vh: чем шире блок, тем сильнее
-		     её увеличивает и обрезает сверху и снизу — так при любой ширине видны руки и фигура.
-		     На очень широком экране
-		     сдвинута от правого края к центру — слева не остаётся пустого тёмного поля. Левый край растворяется в фоне (без резкой границы и шума в тёмном краю файла). -->
+		<!-- Широкий экран: картина «отдалена» — не шире 110vh, поэтому почти не обрезается (руки,
+		     лицо и фигура в кадре), а по краям её продолжает размытая и притушенная копия того же
+		     файла (тот же адрес — второй загрузки нет). Так нет ни тёмного поля, ни резких краёв. -->
+		<picture class="absolute inset-0 hidden sm:block" aria-hidden="true">
+			<source
+				type="image/avif"
+				srcset="/cassandra-820.avif 820w, /cassandra.avif 1536w"
+				sizes="86vw"
+			/>
+			<source
+				type="image/webp"
+				srcset="/cassandra-820.webp 820w, /cassandra.webp 1536w"
+				sizes="86vw"
+			/>
+			<img
+				src="/cassandra.webp"
+				alt=""
+				class="size-full scale-110 object-cover object-[50%_30%] blur-2xl brightness-[0.5] saturate-[0.7]"
+			/>
+		</picture>
 		<picture
-			class="hero-art block size-full sm:mr-[max(0px,calc((100%-140vh)*0.45))] sm:ml-auto sm:w-[min(86%,140vh)] sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_35%)]"
+			class="hero-art relative block size-full sm:mr-[max(0px,calc((100%-110vh)*0.35))] sm:ml-auto sm:w-[min(86%,110vh)] sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_30%,#000_80%,transparent_100%)]"
 		>
 			<source
 				type="image/avif"
@@ -161,7 +177,7 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:object-[50%_30%]"
+				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:scale-100 sm:object-[50%_20%]"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
