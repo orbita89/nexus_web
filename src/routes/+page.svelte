@@ -747,7 +747,7 @@
 		min-width: 4.5rem;
 		text-align: left;
 		font-size: 0.8125rem;
-		color: color-mix(in oklch, var(--color-base-content) 45%, transparent);
+		color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
 		transition: color 0.2s;
 	}
 	.spot-tabs button:hover,
@@ -854,7 +854,7 @@
 	}
 	.tile-count {
 		font-size: 0.875rem;
-		color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+		color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
 		font-variant-numeric: tabular-nums;
 	}
 	.tile-archive {
@@ -1001,7 +1001,7 @@
 	.chart-kind {
 		display: block;
 		font-size: 0.8125rem;
-		color: color-mix(in oklch, var(--color-base-content) 50%, transparent);
+		color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
 	}
 	.chart-rating {
 		border-radius: 999px;
@@ -1179,7 +1179,7 @@
 	.genre-count {
 		margin-top: auto;
 		font-size: 0.8125rem;
-		color: color-mix(in oklch, var(--color-base-content) 50%, transparent);
+		color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
 	}
 	/* Теги: три бегущие строки навстречу друг другу, края гаснут; наведение — пауза. */
 	.marquee {
@@ -1406,7 +1406,7 @@
 	}
 	.channel-meta {
 		font-size: 0.8125rem;
-		color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+		color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
 	}
 	.channel-live {
 		display: inline-flex;
