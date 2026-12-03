@@ -139,11 +139,12 @@
 	<div
 		class="hero-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[170%] overflow-hidden sm:h-[125%]"
 	>
-		<!-- На широком экране картина во всю шапку, но не шире 125vh: чем шире блок, тем сильнее
+		<!-- На широком экране картина во всю шапку, но не шире 140vh: чем шире блок, тем сильнее
 		     её увеличивает и обрезает сверху и снизу — так при любой ширине видны руки и фигура.
-		     Левый край растворяется в фоне (без резкой границы и шума в тёмном краю файла). -->
+		     На очень широком экране
+		     сдвинута от правого края к центру — слева не остаётся пустого тёмного поля. Левый край растворяется в фоне (без резкой границы и шума в тёмном краю файла). -->
 		<picture
-			class="hero-art block size-full sm:ml-auto sm:w-[min(86%,125vh)] sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_45%)]"
+			class="hero-art block size-full sm:mr-[max(0px,calc((100%-140vh)*0.45))] sm:ml-auto sm:w-[min(86%,140vh)] sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_35%)]"
 		>
 			<source
 				type="image/avif"
