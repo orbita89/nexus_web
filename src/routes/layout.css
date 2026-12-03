@@ -16,18 +16,20 @@
 	prefersdark: true;
 	color-scheme: dark;
 
-	--color-base-100: #09090b;
-	--color-base-200: #131316;
-	--color-base-300: #1f1f24;
-	--color-base-content: #e7e5e4;
+	/* Тёплая гамма (как ночной режим экрана ~4100 K), чуть светлее прежнего почти-чёрного:
+	   фон — тёмная сепия, текст — тёплый белый. Акценты прежние. */
+	--color-base-100: #15120e;
+	--color-base-200: #1e1a15;
+	--color-base-300: #2a251e;
+	--color-base-content: #efe7da;
 	--color-primary: #f97316;
 	--color-primary-content: #0c0a09;
 	--color-secondary: #8b5cf6;
 	--color-secondary-content: #f5f3ff;
 	--color-accent: #fbbf24;
 	--color-accent-content: #0c0a09;
-	--color-neutral: #1c1917;
-	--color-neutral-content: #d6d3d1;
+	--color-neutral: #241f19;
+	--color-neutral-content: #ddd3c4;
 	--color-info: #38bdf8;
 	--color-info-content: #082f49;
 	--color-success: #4ade80;

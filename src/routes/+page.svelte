@@ -160,13 +160,13 @@
 		</picture>
 		<!-- Затемнение вниз: к «Подборкам» от картины остаётся лишь тёмный отсвет. -->
 		<div
-			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(9,9,11,0.15)_0%,rgba(9,9,11,0.4)_42%,rgba(9,9,11,0.85)_62%,rgba(9,9,11,0.97)_82%,#09090b_100%)]"
+			class="bg-[linear-gradient(to_bottom,rgba(21, 18, 14,0.15)_0%,rgba(21, 18, 14,0.4)_42%,rgba(21, 18, 14,0.85)_62%,rgba(21, 18, 14,0.97)_82%,#15120e_100%)] absolute inset-0"
 		></div>
 		<!-- Подложка под текстом: на широком экране слева (арт по краям остаётся виден), на узком
 		     текст лежит прямо на картине — там она затемняется целиком, иначе подзаголовок
 		     попадал на светлое лицо и не читался. -->
 		<div
-			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(9,9,11,0.55)_0%,rgba(9,9,11,0.75)_60%,rgba(9,9,11,0.85)_100%)] sm:bg-[linear-gradient(to_right,rgba(9,9,11,0.88)_0%,rgba(9,9,11,0.6)_28%,transparent_55%)]"
+			class="bg-[linear-gradient(to_bottom,rgba(21, 18, 14,0.55)_0%,rgba(21, 18, 14,0.75)_60%,rgba(21, 18, 14,0.85)_100%)] sm:bg-[linear-gradient(to_right,rgba(21, 18, 14,0.88)_0%,rgba(21, 18, 14,0.6)_28%,transparent_55%)] absolute inset-0"
 		></div>
 	</div>
 
@@ -174,14 +174,14 @@
 		<!-- Та же ширина, что у блоков ниже (.v2): на широком экране поиск не уезжает влево. -->
 		<div class="mx-auto max-w-[96rem]">
 			<h1
-				class="max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(9,9,11,0.6)] sm:text-5xl lg:text-6xl"
+				class="drop-shadow-[0_2px_12px_rgba(21, 18, 14,0.6)] max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance sm:text-5xl lg:text-6xl"
 			>
 				Всё, что смотрят, читают и проходят
 			</h1>
 			<!-- Одна строка: разделы каталога и так названы чипами под поиском, здесь — только то,
 		     чего в них нет: оценки, рецензии и связь книги с экранизацией. -->
 			<p
-				class="mt-4 max-w-lg text-base-content/70 drop-shadow-[0_1px_8px_rgba(9,9,11,0.8)] sm:text-lg"
+				class="drop-shadow-[0_1px_8px_rgba(21, 18, 14,0.8)] mt-4 max-w-lg text-base-content/70 sm:text-lg"
 			>
 				Оценки, рецензии и обсуждения — от книги до её экранизации.
 			</p>
@@ -637,7 +637,7 @@
 		inset: 0;
 		z-index: -1;
 		background:
-			linear-gradient(to right, rgb(9 9 11 / 0.85), rgb(9 9 11 / 0.15) 75%),
+			linear-gradient(to right, rgb(21 18 14 / 0.85), rgb(21 18 14 / 0.15) 75%),
 			radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 4px 4px;
 	}
 	.spot-link {
@@ -843,7 +843,7 @@
 		font-size: 0.75rem;
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
-		background: color-mix(in oklch, var(--glow) 22%, rgb(9 9 11 / 0.6));
+		background: color-mix(in oklch, var(--glow) 22%, rgb(21 18 14 / 0.6));
 		box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--glow) 45%, transparent);
 	}
 	.tile-go {
@@ -914,7 +914,7 @@
 		inset: 0;
 		z-index: -1;
 		background:
-			linear-gradient(to top, rgb(9 9 11 / 0.92), rgb(9 9 11 / 0.35) 55%, rgb(9 9 11 / 0.1)),
+			linear-gradient(to top, rgb(21 18 14 / 0.92), rgb(21 18 14 / 0.35) 55%, rgb(21 18 14 / 0.1)),
 			linear-gradient(
 				to top right,
 				color-mix(in oklch, var(--glow) 35%, transparent),
