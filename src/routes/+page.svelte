@@ -144,7 +144,7 @@
 		     пустого тёмного поля. На большом экране — не шире 150vh («отдалена»), прижата
 		     к правому краю, слева (под текстом) уходит в темноту. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
 		<picture
-			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:size-full sm:[mask-image:none] xl:ml-auto xl:w-[min(100%,150vh)] xl:[mask-image:linear-gradient(to_right,transparent_0%,#000_30%)]"
+			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:h-[85%] sm:w-full sm:[mask-image:none] xl:ml-auto xl:w-[min(100%,150vh)] xl:[mask-image:linear-gradient(to_right,transparent_0%,#000_30%)]"
 		>
 			<source media="(min-width: 40rem)" type="image/avif" srcset="/cassandra-wide.avif" />
 			<source media="(min-width: 40rem)" type="image/webp" srcset="/cassandra-wide.webp" />
@@ -176,7 +176,7 @@
 		></div>
 		<!-- Затемнение вниз: к «Подборкам» от картины остаётся лишь тёмный отсвет. -->
 		<div
-			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.15)_0%,rgba(12,10,7,0.4)_42%,rgba(12,10,7,0.85)_62%,rgba(12,10,7,0.97)_82%,#0c0a07_100%)]"
+			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.15)_0%,rgba(12,10,7,0.4)_42%,rgba(12,10,7,0.85)_62%,rgba(12,10,7,0.97)_82%,#0c0a07_100%)] sm:bg-[linear-gradient(to_bottom,transparent_0%,rgba(12,10,7,0.1)_50%,rgba(12,10,7,0.6)_72%,rgba(12,10,7,0.95)_88%,#0c0a07_100%)]"
 		></div>
 		<!-- Подложка под текстом: на широком экране слева (арт по краям остаётся виден), на узком
 		     текст лежит прямо на картине — там она затемняется целиком, иначе подзаголовок
