@@ -145,7 +145,7 @@
 		     к правому краю, слева (под текстом) уходит в темноту. Яркость и насыщенность широкого кадра «запечены» в файл:
 		     CSS-фильтр вместе с маской Chrome рисовал кусками — «битые» квадраты. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
 		<picture
-			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:h-[90%] sm:w-full sm:[mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] xl:ml-auto xl:w-[min(100%,130vh)] xl:[mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%),linear-gradient(to_right,transparent_0%,#000_30%)] xl:[mask-composite:intersect]"
+			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:h-[90%] sm:w-full sm:[mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] xl:ml-auto xl:w-[min(100%,130vh)] xl:[mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%),linear-gradient(to_right,rgba(0,0,0,0.25)_0%,#000_25%)] xl:[mask-composite:intersect]"
 		>
 			<source media="(min-width: 40rem)" type="image/avif" srcset="/cassandra-wide.avif" />
 			<source media="(min-width: 40rem)" type="image/webp" srcset="/cassandra-wide.webp" />
@@ -164,7 +164,7 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full origin-top scale-110 object-cover object-top brightness-[0.88] saturate-[0.78] sm:scale-100 sm:object-[50%_35%] sm:filter-none"
+				class="size-full origin-top scale-110 object-cover object-top brightness-[0.88] saturate-[0.78] sm:scale-100 sm:object-[50%_75%] sm:filter-none"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
@@ -183,7 +183,7 @@
 		     текст лежит прямо на картине — там она затемняется целиком, иначе подзаголовок
 		     попадал на светлое лицо и не читался. -->
 		<div
-			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.15)_0%,rgba(12,10,7,0.3)_45%,rgba(12,10,7,0.8)_75%,rgba(12,10,7,0.9)_100%)] sm:bg-[linear-gradient(to_right,rgba(12,10,7,0.88)_0%,rgba(12,10,7,0.6)_28%,transparent_55%)]"
+			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.15)_0%,rgba(12,10,7,0.3)_45%,rgba(12,10,7,0.8)_75%,rgba(12,10,7,0.9)_100%)] sm:bg-[linear-gradient(to_right,rgba(12,10,7,0.72)_0%,rgba(12,10,7,0.42)_28%,transparent_50%)]"
 		></div>
 	</div>
 
