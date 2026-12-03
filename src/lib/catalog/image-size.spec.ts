@@ -40,3 +40,33 @@ describe('shownCover', () => {
 		expect(shownCover(null)).toBeNull();
 	});
 });
+
+describe('Wikimedia Special:FilePath', () => {
+	const fp =
+		'https://commons.wikimedia.org/wiki/Special:FilePath/La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg?width=1000';
+
+	it('прямой адрес превью (md5-путь), без перенаправлений', () => {
+		expect(imageAt(fp, 400)).toBe(
+			'https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg/500px-La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg'
+		);
+	});
+
+	it('запятая — как у Wikimedia, без кодирования', () => {
+		expect(
+			imageAt(
+				'https://commons.wikimedia.org/wiki/Special:FilePath/Eug%C3%A8ne_Delacroix_-_La_Gr%C3%A8ce_sur_les_ruines_de_Missolonghi%2C_1826.jpg?width=1000',
+				330
+			)
+		).toContain(
+			'/thumb/6/67/Eug%C3%A8ne_Delacroix_-_La_Gr%C3%A8ce_sur_les_ruines_de_Missolonghi,_1826.jpg/330px-'
+		);
+	});
+
+	it('превью thumb.wikimedia.org с utm-хвостом — меньше, но не больше исходника', () => {
+		const thumb =
+			'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/A.jpg/3840px-A.jpg?utm_source=commons.wikimedia.org';
+		expect(imageAt(thumb, 900)).toBe(
+			'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/A.jpg/960px-A.jpg'
+		);
+	});
+});

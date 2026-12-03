@@ -83,7 +83,7 @@
 		<section id={category.slug} class="scroll-mt-20 rounded-box border border-base-300 p-4 sm:p-5">
 			<h2 class="mb-4 text-lg font-bold sm:text-xl">
 				{categoryTitle(category, category.nominations[0])}
-				<span class="ml-1 text-sm font-normal text-base-content/40"
+				<span class="ml-1 text-sm font-normal text-base-content/70"
 					>{category.nominations.length}</span
 				>
 			</h2>

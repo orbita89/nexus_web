@@ -1,3 +1,5 @@
+import { md5 } from '#lib/utils/md5.ts';
+
 /**
  * Картинки — внешние ссылки (TMDB, Wikimedia, YouTube). Сами по себе они часто огромные (постер
  * w780, картина 1280 px — сотни КБ), а на экране — плитка в 150–400 px. У этих сервисов размер
@@ -8,7 +10,7 @@
 /** Размеры, которые отдаёт TMDB (одни и те же для постеров, кадров и фото). */
 const TMDB = [92, 185, 342, 500, 780, 1280];
 /** Стандартные размеры превью Wikimedia (другие она не кеширует и может не отдать). */
-const WIKI = [250, 330, 500, 960, 1280];
+const WIKI = [120, 250, 330, 500, 960, 1280, 1920];
 /** Превью YouTube: mq — 320, hq — 480, sd — 640, maxres — 1280. */
 const YT: [number, string][] = [
 	[320, 'mqdefault'],
@@ -18,7 +20,8 @@ const YT: [number, string][] = [
 ];
 
 const TMDB_RE = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|h\d+|original)\//;
-const WIKI_RE = /^(https:\/\/(?:upload|thumb)\.wikimedia\.org\/.+\/thumb\/.+\/)(\d+)px-([^/]+)$/;
+const WIKI_RE =
+	/^(https:\/\/(?:upload|thumb)\.wikimedia\.org\/.+\/thumb\/.+\/)(\d+)px-([^/?#]+)(?:\?.*)?$/;
 /** Оригинал Commons (без thumb) — превращаем в адрес превью. */
 const WIKI_ORIG_RE =
 	/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/)([0-9a-f]\/[0-9a-f]{2}\/)([^/]+\.(?:jpe?g|png|webp))$/i;
@@ -27,11 +30,39 @@ const OL_RE = /^(.*\/covers\/ol\/[a-z]+\/[a-z]+\/[^/]+?)-[SML](\.jpg)$/;
 /** Обложки с нашего же сервера в деве приходят абсолютными http://localhost/covers/… — на
  *  https-странице это «небезопасные запросы» (Best Practices). Делаем адрес относительным. */
 const LOCAL_RE = /^https?:\/\/localhost(?::\d+)?(?=\/covers\/)/;
+/**
+ * Commons «Special:FilePath/<файл>?width=N» — так в базе адреса всех картин. Каждый такой адрес —
+ * два перенаправления (302 → 301) и ширина N, какой бы ни была плитка. Путь превью вычисляем сами:
+ * upload.wikimedia.org/…/thumb/<md5[0]>/<md5[0..2]>/<файл>/<W>px-<файл>.
+ */
+const FILEPATH_RE =
+	/^https?:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/([^?#]+\.(?:jpe?g|png|webp))(?:[?#].*)?$/i;
+
+function commonsThumb(file: string, width: number): string {
+	let name: string;
+	try {
+		name = decodeURIComponent(file);
+	} catch {
+		name = file;
+	}
+	name = name.replace(/ /g, '_');
+	name = name.charAt(0).toUpperCase() + name.slice(1);
+	const hash = md5(name);
+	// Как пишет сама Wikimedia: знаки , ; : @ & = + $ — без кодирования (иначе ещё один 301).
+	const enc = encodeURIComponent(name).replace(/%(2C|3B|3A|40|26|3D|2B|24)/g, (_, h: string) =>
+		String.fromCharCode(parseInt(h, 16))
+	);
+	const w = WIKI.find((s) => s >= width) ?? WIKI[WIKI.length - 1];
+	return `https://upload.wikimedia.org/wikipedia/commons/thumb/${hash[0]}/${hash.slice(0, 2)}/${enc}/${w}px-${enc}`;
+}
+
 const YT_RE = /^(https:\/\/i\.ytimg\.com\/vi(?:_webp)?\/[\w-]+\/)(\w+)(\.\w+)$/;
 
 /** Адрес той же картинки шириной не меньше width (если сервис такое умеет), иначе — исходный. */
 export function imageAt(url: string, width: number): string {
 	url = url.replace(LOCAL_RE, '');
+	const fp = FILEPATH_RE.exec(url);
+	if (fp) return commonsThumb(fp[1], width);
 	const ol = OL_RE.exec(url);
 	if (ol) return `${ol[1]}-${width <= 200 ? 'M' : 'L'}${ol[2]}`;
 	if (TMDB_RE.test(url)) {
@@ -63,7 +94,8 @@ export const resizable = (url: string) =>
 	WIKI_RE.test(url) ||
 	WIKI_ORIG_RE.test(url) ||
 	YT_RE.test(url) ||
-	OL_RE.test(url);
+	OL_RE.test(url) ||
+	FILEPATH_RE.test(url);
 
 /**
  * src и srcset для картинки шириной около width CSS-пикселей: 1x и 2x (телефоны). sizes — сколько

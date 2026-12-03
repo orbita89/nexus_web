@@ -34,7 +34,7 @@
 		<h3 id="{id}-title" class="text-xl font-bold">
 			{title}
 			{#if list.total !== null}
-				<span class="ml-1 text-sm font-normal text-base-content/40 tabular-nums">{list.total}</span>
+				<span class="ml-1 text-sm font-normal text-base-content/70 tabular-nums">{list.total}</span>
 			{/if}
 		</h3>
 		{#if filters}{@render filters()}{/if}

@@ -47,6 +47,13 @@
 	});
 
 	let failed = $state(false);
+	/** Превью нужного размера не нашлось (у Wikimedia — если оригинал меньше запрошенного): один
+	 *  раз пробуем исходный адрес, и только потом — плашка. */
+	let original = $state(false);
+	const onError = () => {
+		if (!original && cover && img.src !== cover) original = true;
+		else failed = true;
+	};
 	// Отключённые источники (Google Books) — как работа без обложки: плашка с названием.
 	const cover = $derived(shownCover(coverUrl));
 	const showImage = $derived(!!cover && !failed);
@@ -63,13 +70,15 @@
 
 	// Обложка в сетке — 150–260 px: берём подходящий размер у TMDB/Wikimedia, а не исходник.
 	const img = $derived(
-		cover
-			? {
-					src: imageAt(cover, 342),
-					srcset: widthSet(cover, [185, 342, 500]),
-					sizes
-				}
-			: {}
+		cover && original
+			? { src: cover }
+			: cover
+				? {
+						src: imageAt(cover, 342),
+						srcset: widthSet(cover, [185, 342, 500]),
+						sizes
+					}
+				: {}
 	);
 	const blurSrc = $derived(cover ? imageAt(cover, 185) : undefined);
 </script>
@@ -101,16 +110,10 @@
 			{alt}
 			{...load}
 			class="relative max-h-[86%] max-w-[86%] rounded-[2px] object-contain shadow-[0_8px_24px_-6px_rgba(0,0,0,0.85)] ring-1 ring-black/50"
-			onerror={() => (failed = true)}
+			onerror={onError}
 		/>
 	{:else if showImage}
-		<img
-			{...img}
-			{alt}
-			{...load}
-			class="h-full w-full object-cover"
-			onerror={() => (failed = true)}
-		/>
+		<img {...img} {alt} {...load} class="h-full w-full object-cover" onerror={onError} />
 	{:else}
 		<!-- Заглушка вместо обложки: как корешок — тип сверху, название снизу. -->
 		<div

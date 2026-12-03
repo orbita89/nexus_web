@@ -71,6 +71,14 @@
 	const hasFacts = $derived(entity.kind !== 'painting' && keyFactRows(entity).length > 0);
 	/** Обложка для предзагрузки (без отключённых источников — Google Books). */
 	const heroCover = $derived(shownCover(entity.cover_url));
+	/**
+	 * Пропорции холста: место под картину держим до её загрузки. Без них (w-auto) незагруженная
+	 * картинка — крошечный блок, а потом прыжок на весь экран (CLS 0,36). Ширина — во всю колонку,
+	 * но не выше 72vh.
+	 */
+	const canvasRatio = $derived(
+		entity.cover_width && entity.cover_height ? entity.cover_width / entity.cover_height : null
+	);
 </script>
 
 <svelte:head>
@@ -165,12 +173,20 @@
 				bind:open={openCrop}
 			>
 				<img
-					src={entity.cover_url}
+					src={imageAt(entity.cover_url, 1280)}
+					srcset={widthSet(entity.cover_url, [500, 960, 1280, 1920])}
+					sizes={canvasRatio ? `min(100vw, ${(72 * canvasRatio).toFixed(1)}vh)` : '100vw'}
 					alt="Картина: {entity.title}"
 					fetchpriority="high"
 					width={entity.cover_width ?? undefined}
 					height={entity.cover_height ?? undefined}
-					class="mx-auto max-h-[72vh] w-auto max-w-full rounded-box shadow-xl ring-1 ring-base-content/5"
+					style={canvasRatio
+						? `aspect-ratio: ${canvasRatio}; width: min(100%, calc(72vh * ${canvasRatio.toFixed(4)}))`
+						: undefined}
+					class={[
+						'mx-auto max-h-[72vh] max-w-full rounded-box shadow-xl ring-1 ring-base-content/5',
+						canvasRatio ? 'h-auto' : 'w-auto'
+					]}
 				/>
 			</parts.ArtViewer>
 			{#snippet tools()}
@@ -199,7 +215,7 @@
 				{#if size}
 					<!-- Размер холста — не украшение: «Ночной дозор» 363 × 437 см, и без этой строчки
 					     он на экране такой же, как миниатюра. На узком экране остаётся вместе с подписью; совсем узкий (<380px) — только значок. -->
-					<span class="pr-2 pl-1 text-xs whitespace-nowrap text-base-content/50 tabular-nums"
+					<span class="pr-2 pl-1 text-xs whitespace-nowrap text-base-content/70 tabular-nums"
 						>{size}</span
 					>
 				{/if}

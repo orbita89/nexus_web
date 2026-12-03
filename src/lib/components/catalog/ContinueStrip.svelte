@@ -72,7 +72,7 @@
 		<div class="mb-3 flex items-baseline justify-between gap-4">
 			<h2 id="continue" class="text-xl font-bold">
 				Отложено
-				<span class="ml-1 text-sm font-normal text-base-content/40">вы отметили «позже»</span>
+				<span class="ml-1 text-sm font-normal text-base-content/70">вы отметили «позже»</span>
 			</h2>
 		</div>
 		<PosterStrip entities={items} label="Отложено" showKind />
