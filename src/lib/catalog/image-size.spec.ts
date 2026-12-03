@@ -68,3 +68,13 @@ describe('Wikimedia Special:FilePath', () => {
 		expect(imageAt(thumb, 900)).toBe('/covers/wiki/wikipedia/commons/thumb/0/02/A.jpg/960px-A.jpg');
 	});
 });
+
+describe('Wikimedia: обложки из разделов Википедии', () => {
+	it('оригинал /wikipedia/en/ — превью через шлюз, не шире 250', () => {
+		expect(
+			imageAt('https://upload.wikimedia.org/wikipedia/en/4/46/Grand_Theft_Auto_VI.png', 500)
+		).toBe(
+			'/covers/wiki/wikipedia/en/thumb/4/46/Grand_Theft_Auto_VI.png/250px-Grand_Theft_Auto_VI.png'
+		);
+	});
+});

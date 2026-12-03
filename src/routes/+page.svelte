@@ -336,7 +336,7 @@
 
 	<!-- Жанры: плитки на всю ширину, у каждой — «✦ ИИ» (обсудить жанр); ниже — теги лентой. -->
 	{#if data.genres.length}
-		<section class="block-gap" aria-labelledby="v2-genres">
+		<section class="block-gap offscreen" aria-labelledby="v2-genres">
 			{@render head('v2-genres', 'Жанры и темы', '/genres', 'Все жанры', '02')}
 			<div class="genres-wrap">
 				<div class="ai">
@@ -646,6 +646,8 @@
 		transition:
 			opacity 1.2s ease,
 			transform 7s linear;
+		/* Свой слой: размытие считается один раз, плавное приближение и смена — на видеокарте. */
+		will-change: transform, opacity;
 	}
 	.spot-bg.on {
 		opacity: 1;
@@ -973,7 +975,7 @@
 		font-size: 1.5rem;
 		font-weight: 800;
 		font-variant-numeric: tabular-nums;
-		color: color-mix(in oklch, var(--color-base-content) 20%, transparent);
+		color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
 		transition: color 0.2s;
 	}
 	.chart-row:hover .chart-n {
@@ -1056,6 +1058,9 @@
 		filter: blur(48px);
 		opacity: 0.45;
 		animation: spin 14s linear infinite;
+		/* Размытие считается один раз в отдельном слое, крутит его видеокарта — без перерисовки
+		   blur(48px) на каждом кадре. */
+		will-change: transform;
 	}
 	@keyframes spin {
 		to {
@@ -1190,6 +1195,7 @@
 		width: max-content;
 		animation: run var(--dur) linear infinite;
 		animation-direction: var(--dir);
+		will-change: transform;
 	}
 	.marquee:hover .marquee-row,
 	.marquee:focus-within .marquee-row {

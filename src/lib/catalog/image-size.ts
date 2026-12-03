@@ -22,9 +22,16 @@ const YT: [number, string][] = [
 const TMDB_RE = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|h\d+|original)\//;
 const WIKI_RE =
 	/^(https:\/\/(?:upload|thumb)\.wikimedia\.org\/.+\/thumb\/.+\/)(\d+)px-([^/?#]+)(?:\?.*)?$/;
-/** Оригинал Commons (без thumb) — превращаем в адрес превью. */
+/**
+ * Оригинал Wikimedia (без thumb) — превращаем в адрес превью через свой шлюз. Не только Commons:
+ * обложки игр лежат в английской Википедии (/wikipedia/en/), их оригиналы шли напрямую — полный
+ * размер (PNG до 150 КБ) и сторонние cookie WMF.
+ */
 const WIKI_ORIG_RE =
-	/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/)([0-9a-f]\/[0-9a-f]{2}\/)([^/]+\.(?:jpe?g|png|webp))$/i;
+	/^https:\/\/upload\.wikimedia\.org\/wikipedia\/([a-z-]+)\/([0-9a-f]\/[0-9a-f]{2}\/)([^/]+\.(?:jpe?g|png|webp))$/i;
+/** Несвободные обложки в разделах Википедии маленькие (~250–300 px): превью шире оригинала не
+ *  бывает (ошибка), поэтому для них не больше 250. */
+const LOCAL_WIKI_MAX = 250;
 /** Обложки OpenLibrary через наш прокси (/covers/ol/…): -S ~45 px, -M ~180 px, -L ~500 px. */
 const OL_RE = /^(.*\/covers\/ol\/[a-z]+\/[a-z]+\/[^/]+?)-[SML](\.jpg)$/;
 /** Обложки с нашего же сервера в деве приходят абсолютными http://localhost/covers/… — на
@@ -83,8 +90,9 @@ export function imageAt(url: string, width: number): string {
 	}
 	const orig = WIKI_ORIG_RE.exec(url);
 	if (orig) {
+		const [, project, dir, file] = orig;
 		const w = WIKI.find((s) => s >= width) ?? 1280;
-		return `${WIKI_PROXY}wikipedia/commons/thumb/${orig[2]}${orig[3]}/${w}px-${orig[3]}`;
+		return `${WIKI_PROXY}wikipedia/${project}/thumb/${dir}${file}/${project === 'commons' ? w : Math.min(w, LOCAL_WIKI_MAX)}px-${file}`;
 	}
 	const yt = YT_RE.exec(url);
 	if (yt) {
