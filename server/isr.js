@@ -207,7 +207,10 @@ export function createIsr({ server, root, origin, backend }) {
 		}
 		if (page.status !== 200) return { path, status: page.status };
 
-		const data = await render(`${path}/__data.json`);
+		// Главная: её данные — /__data.json; «//__data.json» SvelteKit отдавал HTML главной, и он
+		// ложился на диск вместо данных (переход на главную по ссылке получал HTML).
+		const data = await render(path === '/' ? '/__data.json' : `${path}/__data.json`);
+		if (!(data.headers.get('content-type') ?? '').includes('json')) return { path, status: 500 };
 		const json = await data.text();
 		if (data.status !== 200) return { path, status: data.status };
 
