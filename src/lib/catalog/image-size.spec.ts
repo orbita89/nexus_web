@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imageAt, resizable, widthSet } from './image-size.ts';
+import { imageAt, resizable, shownCover, widthSet } from './image-size.ts';
 
 describe('imageAt', () => {
 	it('TMDB — ближайший размер не меньше нужного', () => {
@@ -28,5 +28,15 @@ describe('imageAt', () => {
 		expect(imageAt('https://cdn.example.com/covers/books/3.avif', 342)).toBe(
 			'https://cdn.example.com/covers/books/3.avif'
 		);
+	});
+});
+
+describe('shownCover', () => {
+	it('Google Books — как нет обложки, остальное как есть', () => {
+		expect(
+			shownCover('http://localhost/covers/google/books/content?vid=ISBN1&printsec=frontcover')
+		).toBeNull();
+		expect(shownCover('/covers/books/1-2/3.avif')).toBe('/covers/books/1-2/3.avif');
+		expect(shownCover(null)).toBeNull();
 	});
 });

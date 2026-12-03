@@ -90,3 +90,14 @@ export function widthSet(url: string | null | undefined, widths: number[]): stri
 		.map(([u, w]) => `${u} ${w}w`)
 		.join(', ');
 }
+
+/**
+ * Обложки, которые не показываем: Google Books (через наш прокси /covers/google/…) — решили от
+ * них отказаться. В базе адреса пока лежат (551 книга); здесь они — как «нет обложки», плашка с
+ * названием, и сайт к Google не ходит.
+ */
+const DROPPED_RE = /\/covers\/google\//;
+
+/** Адрес обложки, если её показываем; иначе null. */
+export const shownCover = (url: string | null | undefined): string | null =>
+	url && !DROPPED_RE.test(url) ? url : null;

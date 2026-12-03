@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
+	import { imageAt, shownCover, widthSet } from '#lib/catalog/image-size.ts';
 	import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 	import { kindByApi } from '#lib/catalog/kinds.ts';
 
@@ -47,7 +47,9 @@
 	});
 
 	let failed = $state(false);
-	const showImage = $derived(!!coverUrl && !failed);
+	// Отключённые источники (Google Books) — как работа без обложки: плашка с названием.
+	const cover = $derived(shownCover(coverUrl));
+	const showImage = $derived(!!cover && !failed);
 	/**
 	 * Картину нельзя кадрировать: «Ночной дозор» в пропорциях постера — уже не «Ночной дозор».
 	 * Поэтому у картин квадратная плитка, как в ленте: холст целиком в своих пропорциях, а пустоту
@@ -61,15 +63,15 @@
 
 	// Обложка в сетке — 150–260 px: берём подходящий размер у TMDB/Wikimedia, а не исходник.
 	const img = $derived(
-		coverUrl
+		cover
 			? {
-					src: imageAt(coverUrl, 342),
-					srcset: widthSet(coverUrl, [185, 342, 500]),
+					src: imageAt(cover, 342),
+					srcset: widthSet(cover, [185, 342, 500]),
 					sizes
 				}
 			: {}
 	);
-	const blurSrc = $derived(coverUrl ? imageAt(coverUrl, 185) : undefined);
+	const blurSrc = $derived(cover ? imageAt(cover, 185) : undefined);
 </script>
 
 <div

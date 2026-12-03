@@ -13,7 +13,7 @@
 	import AboutCompact from '#lib/components/card/AboutCompact.svelte';
 	import type { KindParts } from '#lib/components/card/kind-parts.ts';
 	import Poster from '#lib/components/catalog/Poster.svelte';
-	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
+	import { imageAt, shownCover, widthSet } from '#lib/catalog/image-size.ts';
 	import TagChips from '#lib/components/catalog/TagChips.svelte';
 
 	// Первый экран карточки:
@@ -69,17 +69,19 @@
 	const overVideo = $derived(trailers.length > 0);
 	// Есть ли факты справа от постера: без них постер на телефоне выводится по центру, крупно.
 	const hasFacts = $derived(entity.kind !== 'painting' && keyFactRows(entity).length > 0);
+	/** Обложка для предзагрузки (без отключённых источников — Google Books). */
+	const heroCover = $derived(shownCover(entity.cover_url));
 </script>
 
 <svelte:head>
-	{#if !trailers.length && entity.kind !== 'painting' && entity.cover_url}
+	{#if !trailers.length && entity.kind !== 'painting' && heroCover}
 		<!-- Постер — главная картинка (LCP): просим браузер качать его сразу из <head>, не дожидаясь
 		     разметки. Те же src/srcset/sizes, что у Poster, — иначе скачается второй файл. -->
 		<link
 			rel="preload"
 			as="image"
-			href={imageAt(entity.cover_url, 342)}
-			imagesrcset={widthSet(entity.cover_url, [185, 342, 500])}
+			href={imageAt(heroCover, 342)}
+			imagesrcset={widthSet(heroCover, [185, 342, 500])}
 			imagesizes="(min-width: 48rem) 16rem, 165px"
 			fetchpriority="high"
 		/>
