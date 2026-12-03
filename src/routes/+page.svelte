@@ -145,7 +145,7 @@
 		     к правому краю, слева (под текстом) уходит в темноту. Яркость и насыщенность широкого кадра «запечены» в файл:
 		     CSS-фильтр вместе с маской Chrome рисовал кусками — «битые» квадраты. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
 		<picture
-			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:h-[85%] sm:w-full sm:[mask-image:none] xl:ml-auto xl:w-[min(100%,150vh)] xl:[mask-image:linear-gradient(to_right,transparent_0%,#000_30%)]"
+			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:h-[78%] sm:w-full sm:[mask-image:none] xl:ml-auto xl:w-[min(100%,140vh)] xl:[mask-image:linear-gradient(to_right,transparent_0%,#000_30%)]"
 		>
 			<source media="(min-width: 40rem)" type="image/avif" srcset="/cassandra-wide.avif" />
 			<source media="(min-width: 40rem)" type="image/webp" srcset="/cassandra-wide.webp" />
