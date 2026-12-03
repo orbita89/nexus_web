@@ -18,18 +18,18 @@
 
 	/* Тёплая гамма (как ночной режим экрана ~4100 K), не светлее прежнего:
 	   фон — почти чёрная сепия, текст — приглушённый тёплый белый (без холодного синего). Акценты прежние. */
-	--color-base-100: #0f0d0a;
-	--color-base-200: #171410;
-	--color-base-300: #221e18;
-	--color-base-content: #e6d9c6;
+	--color-base-100: #0b0906;
+	--color-base-200: #14110c;
+	--color-base-300: #1f1a13;
+	--color-base-content: #e3d2b8;
 	--color-primary: #f97316;
 	--color-primary-content: #0c0a09;
 	--color-secondary: #8b5cf6;
 	--color-secondary-content: #f5f3ff;
 	--color-accent: #fbbf24;
 	--color-accent-content: #0c0a09;
-	--color-neutral: #1d1914;
-	--color-neutral-content: #d4c6b2;
+	--color-neutral: #1a160f;
+	--color-neutral-content: #d2c0a4;
 	--color-info: #38bdf8;
 	--color-info-content: #082f49;
 	--color-success: #4ade80;
