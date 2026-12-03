@@ -188,7 +188,7 @@
 	</div>
 
 	<!-- Сдвиг вниз — translate: отступ при justify-center делился пополам и почти не двигал блок. -->
-	<div class="relative mx-auto w-full max-w-[150rem] px-4 sm:translate-y-14 lg:px-8 2xl:px-12">
+	<div class="relative z-20 mx-auto w-full max-w-[150rem] px-4 sm:translate-y-14 lg:px-8 2xl:px-12">
 		<!-- Та же ширина, что у блоков ниже (.v2): на широком экране поиск не уезжает влево. -->
 		<div class="mx-auto max-w-[96rem]">
 			<!-- На телефоне заголовок и подзаголовок не показываем (картина и поиск важнее), но h1
