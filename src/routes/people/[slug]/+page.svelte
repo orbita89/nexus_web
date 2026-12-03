@@ -82,7 +82,7 @@
 			<p class="mt-1 text-lg text-base-content/70">{person.original_name}</p>
 		{/if}
 		{#if person.birth_date}
-			<p class="mt-2 text-sm text-base-content/50">
+			<p class="mt-2 text-sm text-base-content/70">
 				Дата рождения: {formatDate(person.birth_date)}
 			</p>
 		{/if}
@@ -152,7 +152,7 @@
 					}}
 				>
 					{r.title}
-					<span class="ml-1 text-xs opacity-60">{r.n}</span>
+					<span class="ml-1 text-xs opacity-80">{r.n}</span>
 				</button>
 			{/each}
 		</div>

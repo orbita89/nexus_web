@@ -331,7 +331,7 @@
 	{:else if loading || !near}
 		<div class="h-24 skeleton rounded-2xl" role="status" aria-label="Загрузка комментариев"></div>
 	{:else if total === 0}
-		<p class="rounded-2xl bg-base-200/40 px-5 py-8 text-center text-sm text-base-content/45">
+		<p class="rounded-2xl bg-base-200/40 px-5 py-8 text-center text-sm text-base-content/70">
 			Комментариев пока нет — напишите первым.
 		</p>
 	{/if}

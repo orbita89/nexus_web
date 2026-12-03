@@ -18,10 +18,13 @@ import { join } from 'node:path';
 import { handler } from '../build/handler.js';
 import { base, dir, origin as builtOrigin, server } from '../build/adapter-node.js';
 import { promisify } from 'node:util';
-import { brotliDecompress } from 'node:zlib';
+import { brotliCompress, brotliDecompress, constants as zlibConstants } from 'node:zlib';
 import { acceptsBrotli, brOnly, createIsr, staticFiles, staticPage } from './isr.js';
 
 const unbr = promisify(brotliDecompress);
+const brFast = promisify(brotliCompress);
+/** Быстрое сжатие для ответа на промахе (на диск isr.js пишет с максимальным). */
+const BR_FAST = { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 } };
 
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? '127.0.0.1';
@@ -124,7 +127,8 @@ const httpServer = http.createServer(async (req, res) => {
 				'cache-control': STATIC_CACHE,
 				'x-isr': cache,
 				...(etag && { etag }),
-				...(onlyBr && { vary: 'Accept-Encoding' }),
+				// Ответ зависит от Accept-Encoding: у книг (только .br) и на промахе (сжимаем сами).
+				...((onlyBr || cache === 'miss') && { vary: 'Accept-Encoding' }),
 				...(encoded && { 'content-encoding': 'br' })
 			});
 			res.end(req.method === 'HEAD' ? undefined : body);
@@ -154,7 +158,17 @@ const httpServer = http.createServer(async (req, res) => {
 		}
 		try {
 			const result = await isr.regenerate(page[1]);
-			if (result.status === 200) return send((isData ? result.data : result.html) ?? '', 'miss');
+			if (result.status === 200) {
+				// Промах — первое открытие страницы, которой ещё нет на диске (людей и работ сотни
+				// тысяч, таких открытий много). nginx проксированный ответ не сжимает: без этого
+				// браузер получал бы HTML в 5–6 раз тяжелее (50 КБ вместо 9).
+				const body = (isData ? result.data : result.html) ?? '';
+				if (acceptsBrotli(req.headers['accept-encoding'])) {
+					const packed = await brFast(Buffer.from(body), BR_FAST).catch(() => null);
+					if (packed) return send(packed, 'miss', undefined, true);
+				}
+				return send(body, 'miss');
+			}
 		} catch (error) {
 			console.error(`ISR ${page[1]}:`, error);
 		}

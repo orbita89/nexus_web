@@ -92,7 +92,7 @@
 			<span class="text-primary">{@render star(true)}</span>
 			<span class="flex flex-col leading-none">
 				<span class="text-2xl font-black tabular-nums">{formatRating(avg, { average: true })}</span>
-				<span class="mt-0.5 text-[0.7rem] text-base-content/50"
+				<span class="mt-0.5 text-[0.7rem] text-base-content/70"
 					>{count(votes, ['оценка', 'оценки', 'оценок'])}</span
 				>
 			</span>
