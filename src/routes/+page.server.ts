@@ -4,7 +4,15 @@ import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 import { listStudios } from '#lib/catalog/studios.ts';
 import { KINDS } from '#lib/catalog/kinds.ts';
 import { settle } from '#lib/catalog/load.ts';
-import { homeCollections, homeFaces, homeRoom, homeTag, homeWork } from '#lib/catalog/home-page.ts';
+import {
+	homeCollections,
+	homeFaces,
+	homeGenre,
+	homeRoom,
+	homeTag,
+	homeWork,
+	shownWorks
+} from '#lib/catalog/home-page.ts';
 import { archiveMovies, listPage } from '#lib/catalog/search.ts';
 import { DEFAULT_SORT } from '#lib/catalog/sort.ts';
 import { listTags, type TagEntry } from '#lib/catalog/tags.ts';
@@ -104,7 +112,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 		sections: sections.map(({ result, ...k }) => ({
 			...k,
 			total: result.data?.total ?? 0,
-			items: (result.data?.items ?? []).map(homeWork)
+			items: shownWorks((result.data?.items ?? []).map(homeWork))
 		})),
 		// Сколько всего в каталоге: сумма total по разделам — цифра под поиском.
 		total: sections.reduce((sum, s) => sum + (s.result.data?.total ?? 0), 0),
@@ -120,7 +128,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 		// Жанры — по два на раздел, иначе блок целиком занимают фильмы: у них тегов на порядок
 		// больше, и «Драма» с «Комедией» вытесняют и книги, и картины. Жанр берём только раз:
 		// «Драма» есть и в фильмах, и в сериалах — две одинаковые плитки читались как сбой.
-		genres: takenGenres(all).map((g) => ({ ...g, tag: homeTag(g.tag) })),
+		genres: takenGenres(all).map(homeGenre),
 		// Темы — всё, что не жанр: чипами и без чисел. Набираем так же по разделам: по общему
 		// счётчику весь блок заняли бы стили живописи — у фильмов таких меток почти нет.
 		themes: [

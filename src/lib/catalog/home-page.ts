@@ -1,5 +1,6 @@
 import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
-import type { TagEntry } from './tags.ts';
+import { buildFeaturedUrl } from '#lib/social/featured.ts';
+import { tagCount, type TagEntry } from './tags.ts';
 
 // Данные главной для статики. Раньше в HTML уходили ответы API целиком: у работы — IMDb,
 // оригинальное название, статус; у человека — десяток «лучших работ» с постерами; у подборки —
@@ -8,7 +9,6 @@ import type { TagEntry } from './tags.ts';
 
 /** Работа на главной: афиша, плитки разделов, «Актуальное». rating — средняя Кассандры. */
 export interface HomeWork {
-	id: string;
 	slug: string;
 	kind: SchemaEntityKind;
 	title: string;
@@ -18,13 +18,13 @@ export interface HomeWork {
 }
 
 type Work = Omit<HomeWork, 'rating' | 'release_date' | 'cover_url'> & {
+	id?: string;
 	cover_url?: string | null;
 	release_date?: string | null;
 	nexus_rating?: { average?: number | null } | null;
 };
 
 export const homeWork = (e: Work): HomeWork => ({
-	id: e.id,
 	slug: e.slug,
 	kind: e.kind,
 	title: e.title,
@@ -34,20 +34,20 @@ export const homeWork = (e: Work): HomeWork => ({
 });
 
 /** Люди: сначала с фото — карточка с инициалами рядом с портретами выглядит дырой. */
-export function homeFaces<
-	P extends { id: string; slug: string; full_name: string; photo_url?: string | null }
->(people: readonly P[], limit: number) {
+export function homeFaces<P extends { slug: string; full_name: string; photo_url?: string | null }>(
+	people: readonly P[],
+	limit: number
+) {
 	return [...people.filter((p) => p.photo_url), ...people.filter((p) => !p.photo_url)]
 		.slice(0, limit)
 		.map((p) => ({
-			id: p.id,
 			slug: p.slug,
 			full_name: p.full_name,
 			photo_url: p.photo_url ?? null
 		}));
 }
 
-type Collection = {
+type Collection = Parameters<typeof buildFeaturedUrl>[0] & {
 	id: string;
 	slug?: string | null;
 	is_featured: boolean;
@@ -68,9 +68,7 @@ export function homeCollections(lists: readonly (readonly Collection[])[], limit
 	]
 		.slice(0, limit)
 		.map((c) => ({
-			id: c.id,
-			slug: c.slug ?? null,
-			is_featured: c.is_featured,
+			href: buildFeaturedUrl(c),
 			title: c.title,
 			description: c.description ?? null,
 			preview: (c.preview ?? []).slice(0, 3).map((e) => ({
@@ -81,26 +79,48 @@ export function homeCollections(lists: readonly (readonly Collection[])[], limit
 		}));
 }
 
-/** Тег: имя, ссылка и числа по разделам (счётчик плитки жанра); описание и id не нужны. */
-export const homeTag = (t: TagEntry): TagEntry =>
-	({
-		slug: t.slug,
-		name: t.name,
-		kind: t.kind,
-		entities_count: t.entities_count,
-		...(t.by_kind && { by_kind: t.by_kind })
-	}) as TagEntry;
+/** Тег в чипах и бегущей строке: имя и ссылка (kind — жанр или тема). */
+export const homeTag = (t: Pick<TagEntry, 'slug' | 'name' | 'kind'>) => ({
+	slug: t.slug,
+	name: t.name,
+	kind: t.kind
+});
+
+/** Плитка жанра: тег, раздел и готовый счётчик («52 165 фильмов») — без чисел других разделов. */
+export const homeGenre = ({ tag, kind }: { tag: TagEntry; kind: SchemaEntityKind }) => ({
+	tag: homeTag(tag),
+	kind,
+	count: tagCount(tag, kind)
+});
+
+/** Кадров афиши на раздел: 3 фильма, 3 сериала, 3 книги… */
+export const SPOTS_PER_KIND = 3;
+
+/**
+ * Работы раздела, которые главная правда покажет: кадры афиши (первые с обложкой), «Актуальное»
+ * (первые три после них), обложки плитки и мозаика (шесть лучших по оценке). Порядок исходный —
+ * выбор на странице (тот же код) даёт тот же результат, а лишние работы в HTML не идут.
+ */
+export function shownWorks(items: readonly HomeWork[]): HomeWork[] {
+	const covered = items.filter((e) => e.cover_url);
+	const spots = covered.slice(0, SPOTS_PER_KIND);
+	const keep = new Set<HomeWork>([
+		...spots,
+		...items.filter((e) => !spots.includes(e)).slice(0, 3),
+		...covered.slice(1, 4),
+		...covered.toSorted((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 6)
+	]);
+	return items.filter((e) => keep.has(e));
+}
 
 /** Канал: название, участники и живость (activityLabel). */
 export const homeRoom = (r: {
-	id: string;
 	slug: string;
 	title: string;
 	members_count: number;
 	messages_24h?: number | null;
 	last_message_at?: string | null;
 }) => ({
-	id: r.id,
 	slug: r.slug,
 	title: r.title,
 	members_count: r.members_count,

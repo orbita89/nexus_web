@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
-	/** Кадров афиши на раздел: 3 фильма, 3 сериала, 3 книги… — без повторов. */
-	const SPOTS_PER_KIND = 3;
 	import ContinueStrip from '#lib/components/catalog/ContinueStrip.svelte';
 	import ReadingNow from '#lib/components/catalog/ReadingNow.svelte';
 	import PersonAvatar from '#lib/components/catalog/PersonAvatar.svelte';
@@ -11,14 +9,14 @@
 	import { activityLabel } from '#lib/chat/rooms.ts';
 	import { count } from '#lib/catalog/labels.ts';
 	import { asKind, entityHref } from '#lib/catalog/kinds.ts';
-	import { buildFeaturedUrl } from '#lib/social/featured.ts';
 	import Seo from '#lib/components/catalog/Seo.svelte';
 	import StudioCard from '#lib/components/catalog/StudioCard.svelte';
 	import { page } from '$app/state';
 	import { session } from '#lib/auth/session.svelte.ts';
 	import { loginUrl } from '#lib/utils/redirect.ts';
 	import { kindByApi } from '#lib/catalog/kinds.ts';
-	import { tagCount } from '#lib/catalog/tags.ts';
+	import { SPOTS_PER_KIND } from '#lib/catalog/home-page.ts';
+	import { onMount } from 'svelte';
 	// Данные — загрузчик главной.
 	import type { PageServerData } from './$types';
 
@@ -66,13 +64,13 @@
 		[0, 1, 2]
 			.flatMap((n) =>
 				sections.flatMap((s) => {
-					const e = s.items.filter((x) => !spotIds.has(x.id))[n];
+					const e = s.items.filter((x) => !spotIds.has(x.slug))[n];
 					return e ? [{ entity: e, kind: s.one }] : [];
 				})
 			)
 			.slice(0, 10)
 	);
-	const spotIds = $derived(new Set(spots.map((s) => s.entity.id)));
+	const spotIds = $derived(new Set(spots.map((s) => s.entity.slug)));
 	/** Вкладки афиши — разделы, у которых есть кадры. */
 	const spotKinds = $derived([...new Set(spots.map((s) => s.kind))]);
 	let active = $state(0);
@@ -93,7 +91,13 @@
 		askTag = tag;
 		askOpen = true;
 	}
-	/** Теги — три бегущие строки; каждая продублирована, чтобы лента шла без шва. */
+	/**
+	 * Теги — три бегущие строки; каждая продублирована, чтобы лента шла без шва. Копия
+	 * (aria-hidden) — только после загрузки: в HTML её 45 ссылок зря, а до конца круга (60 с)
+	 * страница давно ожила.
+	 */
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
 	const tagRows = $derived(
 		[0, 1, 2].map((r) => data.themes.slice(0, 45).filter((_, i) => i % 3 === r))
 	);
@@ -202,7 +206,7 @@
 			<div class="spot">
 				<!-- Фон — только текущий кадр, предыдущий (затухает) и следующий (заранее): все 15
 				     лежат в одном месте экрана, и loading="lazy" грузил бы их все сразу. -->
-				{#each spots as { entity }, i (entity.id)}
+				{#each spots as { entity }, i (entity.slug)}
 					{@const d = (i - active + spots.length) % spots.length}
 					{#if d <= 1 || d === spots.length - 1}<img
 							class="spot-bg"
@@ -230,6 +234,7 @@
 								title={s.entity.title}
 								kind={s.entity.kind}
 								coverUrl={s.entity.cover_url}
+								sizes="(min-width: 48rem) 13rem, 5.5rem"
 								eager
 							/>
 						</span>
@@ -341,7 +346,7 @@
 					{/if}
 				</div>
 				<ul class="genres" aria-label="Жанры">
-					{#each data.genres.slice(0, 10) as { tag, kind } (tag.slug + kind)}
+					{#each data.genres.slice(0, 10) as { tag, kind, count: total } (tag.slug + kind)}
 						<li>
 							<a
 								href="/tags/{tag.slug}?kind={kindByApi(kind).slug}"
@@ -352,7 +357,7 @@
 							>
 								<span class="genre-kind">{kindByApi(kind).title}</span>
 								<span class="genre-name">{cap(tag.name)}</span>
-								<span class="genre-count">{tagCount(tag, kind)}</span>
+								<span class="genre-count">{total}</span>
 							</a>
 						</li>
 					{/each}
@@ -365,7 +370,7 @@
 							class="marquee-row"
 							style="--dur:{60 + r * 15}s; --dir:{r % 2 ? 'reverse' : 'normal'}"
 						>
-							{#each [...row, ...row] as tag, i (tag.slug + i)}
+							{#each mounted ? [...row, ...row] : row as tag, i (tag.slug + i)}
 								<li aria-hidden={i >= row.length}>
 									<a href="/tags/{tag.slug}" class="tag" tabindex={i >= row.length ? -1 : 0}
 										><span>#</span>{tag.name}</a
@@ -384,9 +389,9 @@
 		<section class="block-gap" aria-labelledby="v2-featured">
 			{@render head('v2-featured', 'Подборки', '/collections', 'Все', '03')}
 			<ul class="cols-3" aria-label="Подборки">
-				{#each featured as collection (collection.id)}
+				{#each featured as collection (collection.href)}
 					<li>
-						<a href={buildFeaturedUrl(collection)} class="coll group">
+						<a href={collection.href} class="coll group">
 							<span class="coll-stack" aria-hidden="true">
 								{#each collection.preview.slice(0, 3) as entity, c (c)}
 									<span class="coll-card" style="--c:{c}">
@@ -394,6 +399,7 @@
 											title={entity.title}
 											kind={asKind(entity.kind) ?? 'movie'}
 											coverUrl={entity.cover_url}
+											sizes="4rem"
 											small
 										/>
 									</span>
@@ -418,13 +424,19 @@
 		<section class="block-gap" aria-labelledby="v2-now">
 			{@render head('v2-now', 'Актуальное', undefined, 'Все', '04')}
 			<ol class="chart">
-				{#each picks as { entity, kind }, n (entity.id)}
+				{#each picks as { entity, kind }, n (entity.slug)}
 					{@const rating = entity.rating}
 					<li>
 						<a href={entityHref(entity)} class="chart-row group">
 							<span class="chart-n">{String(n + 1).padStart(2, '0')}</span>
 							<span class="chart-cover">
-								<Poster title={entity.title} kind={entity.kind} coverUrl={entity.cover_url} small />
+								<Poster
+									title={entity.title}
+									kind={entity.kind}
+									coverUrl={entity.cover_url}
+									sizes="3rem"
+									small
+								/>
 							</span>
 							<span class="min-w-0 flex-1">
 								<span class="chart-title">{entity.title}</span>
@@ -443,7 +455,7 @@
 		<section class="block-gap" aria-labelledby="v2-people">
 			{@render head('v2-people', 'Люди', '/people', 'Все люди', '05')}
 			<ul class="faces" aria-label="Популярные люди">
-				{#each faces as person (person.id)}
+				{#each faces as person (person.slug)}
 					<li>
 						<a href="/people/{person.slug}" class="face">
 							<span class="face-photo">
@@ -471,7 +483,7 @@
 		<section class="block-gap" aria-labelledby="v2-rooms">
 			{@render head('v2-rooms', 'Каналы', '/chat', 'Все каналы', '06')}
 			<ul class="channels">
-				{#each data.rooms as room, i (room.id)}
+				{#each data.rooms as room, i (room.slug)}
 					<li>
 						<a href="/chat" class="channel" style="--glow: var(--k{(i + 1) % 5})">
 							<RoomIcon

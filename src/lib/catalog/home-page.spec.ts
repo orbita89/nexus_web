@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeCollections, homeFaces, homeWork } from './home-page.ts';
+import { homeCollections, homeFaces, homeWork, shownWorks } from './home-page.ts';
 
 describe('homeWork', () => {
 	it('только поля плитки и средняя оценка', () => {
@@ -14,7 +14,6 @@ describe('homeWork', () => {
 			...({ imdb_rating: 7, original_title: 'A' } as object)
 		});
 		expect(w).toEqual({
-			id: '1',
 			slug: 'a',
 			kind: 'movie',
 			title: 'А',
@@ -28,14 +27,13 @@ describe('homeWork', () => {
 describe('homeFaces', () => {
 	it('сначала с фото, не больше лимита', () => {
 		const p = (id: string, photo: string | null) => ({
-			id,
 			slug: id,
 			full_name: id,
 			photo_url: photo
 		});
-		expect(homeFaces([p('a', null), p('b', 'b.jpg'), p('c', 'c.jpg')], 2).map((x) => x.id)).toEqual(
-			['b', 'c']
-		);
+		expect(
+			homeFaces([p('a', null), p('b', 'b.jpg'), p('c', 'c.jpg')], 2).map((x) => x.slug)
+		).toEqual(['b', 'c']);
 	});
 });
 
@@ -52,7 +50,23 @@ describe('homeCollections', () => {
 			}))
 		});
 		const out = homeCollections([[c('a', 5)], [c('a', 5), c('b', 0), c('d', 1)]], 6);
-		expect(out.map((x) => x.id)).toEqual(['a', 'd']);
+		expect(out.map((x) => x.href)).toEqual(['/collections/a', '/collections/d']);
 		expect(out[0].preview).toHaveLength(3);
+	});
+});
+
+describe('shownWorks', () => {
+	it('кадры, «Актуальное» и шесть лучших — в исходном порядке', () => {
+		const items = Array.from({ length: 12 }, (_, i) => ({
+			slug: `w${i}`,
+			kind: 'movie' as const,
+			title: `${i}`,
+			cover_url: 'c.jpg',
+			rating: i === 11 ? 9 : 1
+		}));
+		const slugs = shownWorks(items).map((e) => e.slug);
+		expect(slugs.slice(0, 6)).toEqual(['w0', 'w1', 'w2', 'w3', 'w4', 'w5']);
+		expect(slugs).toContain('w11');
+		expect(slugs).toHaveLength(7);
 	});
 });
