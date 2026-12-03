@@ -127,7 +127,7 @@
 {/snippet}
 
 <section
-	class="relative mx-[calc(50%-50cqw)] -mt-[5.5rem] mb-10 flex min-h-[30rem] w-[100cqw] flex-col justify-center pt-[8rem] pb-12 sm:min-h-[70vh]"
+	class="relative mx-[calc(50%-50cqw)] -mt-[5.5rem] mb-10 flex min-h-[30rem] w-[100cqw] flex-col justify-center pt-[9.5rem] pb-12 sm:min-h-[70vh] sm:pt-[11rem]"
 >
 	<!-- «Кассандра» Эвелин де Морган в авторской неоновой гамме — она даёт глубину, которой
 	     нет у плоской перекраски. Чуть приглушена по насыщенности, чтобы не спорить с
