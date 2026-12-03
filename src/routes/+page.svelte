@@ -127,7 +127,7 @@
 {/snippet}
 
 <section
-	class="relative mx-[calc(50%-50cqw)] -mt-[5.5rem] mb-10 flex min-h-[36rem] w-[100cqw] flex-col justify-end pt-[8rem] pb-8 sm:min-h-[70vh] sm:justify-center sm:pb-12"
+	class="relative mx-[calc(50%-50cqw)] -mt-[5.5rem] mb-10 flex min-h-[32rem] w-[100cqw] flex-col justify-end pt-[8rem] pb-8 sm:min-h-[70vh] sm:justify-center sm:pb-12"
 >
 	<!-- «Кассандра» Эвелин де Морган в авторской неоновой гамме — она даёт глубину, которой
 	     нет у плоской перекраски. Чуть приглушена по насыщенности, чтобы не спорить с
@@ -139,9 +139,9 @@
 	<div
 		class="hero-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[170%] overflow-hidden sm:h-[125%]"
 	>
-		<!-- Широкий экран: картина «отдалена» — не шире 110vh, поэтому почти не обрезается (руки,
-		     лицо и фигура в кадре), а по краям её продолжает размытая и притушенная копия того же
-		     файла (тот же адрес — второй загрузки нет). Так нет ни тёмного поля, ни резких краёв. -->
+		<!-- Картина всегда целиком (по своим пропорциям, без обрезки): на телефоне — во всю ширину
+		     сверху, ниже уходит в фон; на широком экране — во всю высоту шапки, справа, а края
+		     продолжает размытая притушенная копия того же файла (второй загрузки нет). -->
 		<picture class="absolute inset-0 hidden sm:block" aria-hidden="true">
 			<source
 				type="image/avif"
@@ -160,7 +160,7 @@
 			/>
 		</picture>
 		<picture
-			class="hero-art relative block size-full sm:mr-[max(0px,calc((100%-110vh)*0.35))] sm:ml-auto sm:w-[min(86%,110vh)] sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_30%,#000_80%,transparent_100%)]"
+			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:absolute sm:top-0 sm:right-[6%] sm:h-full sm:w-auto sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_25%,#000_85%,transparent_100%)]"
 		>
 			<source
 				type="image/avif"
@@ -177,7 +177,7 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:scale-100 sm:object-[50%_20%]"
+				class="size-full object-cover object-top brightness-[0.88] saturate-[0.78]"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
