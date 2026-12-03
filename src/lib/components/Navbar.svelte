@@ -68,7 +68,7 @@
 	class={[
 		'sticky top-0 z-20 border-b transition-colors',
 		overArt
-			? 'border-transparent bg-transparent [text-shadow:0_1px_10px_rgba(8,6,4,0.9)]'
+			? 'border-transparent bg-transparent text-[#fbf6ee] [text-shadow:0_1px_10px_rgba(8,6,4,0.9)]'
 			: 'border-base-300 bg-base-100/85 backdrop-blur-md'
 	]}
 >
