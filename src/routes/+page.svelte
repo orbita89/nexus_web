@@ -386,7 +386,7 @@
 
 	<!-- Подборки: компактно — стопка обложек слева, текст справа. -->
 	{#if featured.length}
-		<section class="block-gap" aria-labelledby="v2-featured">
+		<section class="block-gap offscreen" aria-labelledby="v2-featured">
 			{@render head('v2-featured', 'Подборки', '/collections', 'Все', '03')}
 			<ul class="cols-3" aria-label="Подборки">
 				{#each featured as collection (collection.href)}
@@ -399,7 +399,7 @@
 											title={entity.title}
 											kind={asKind(entity.kind) ?? 'movie'}
 											coverUrl={entity.cover_url}
-											sizes="4rem"
+											thumb
 											small
 										/>
 									</span>
@@ -421,7 +421,7 @@
 
 	<!-- Чарт: номер, обложка, название — строками. Читается быстрее стены постеров. -->
 	{#if picks.length}
-		<section class="block-gap" aria-labelledby="v2-now">
+		<section class="block-gap offscreen" aria-labelledby="v2-now">
 			{@render head('v2-now', 'Актуальное', undefined, 'Все', '04')}
 			<ol class="chart">
 				{#each picks as { entity, kind }, n (entity.slug)}
@@ -434,7 +434,7 @@
 									title={entity.title}
 									kind={entity.kind}
 									coverUrl={entity.cover_url}
-									sizes="3rem"
+									thumb
 									small
 								/>
 							</span>
@@ -452,7 +452,7 @@
 
 	<!-- Люди: портреты карточками — сначала те, у кого есть фото; ч/б, на наведении цвет. -->
 	{#if faces.length}
-		<section class="block-gap" aria-labelledby="v2-people">
+		<section class="block-gap offscreen" aria-labelledby="v2-people">
 			{@render head('v2-people', 'Люди', '/people', 'Все люди', '05')}
 			<ul class="faces" aria-label="Популярные люди">
 				{#each faces as person (person.slug)}
@@ -480,7 +480,7 @@
 
 	<!-- Каналы: карточки в ряд — значок, название, участники и живость. -->
 	{#if data.rooms.length}
-		<section class="block-gap" aria-labelledby="v2-rooms">
+		<section class="block-gap offscreen" aria-labelledby="v2-rooms">
 			{@render head('v2-rooms', 'Каналы', '/chat', 'Все каналы', '06')}
 			<ul class="channels">
 				{#each data.rooms as room, i (room.slug)}
@@ -507,7 +507,7 @@
 
 	<!-- Студии: логотипы на светлых плашках (почти все — тёмные на прозрачном), имя и число работ. -->
 	{#if data.studios.length}
-		<section class="block-gap" aria-labelledby="v2-studios">
+		<section class="block-gap offscreen" aria-labelledby="v2-studios">
 			{@render head('v2-studios', 'Студии', '/studios', 'Все студии', '07')}
 			<ul class="studios">
 				{#each data.studios as studio (studio.slug)}

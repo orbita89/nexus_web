@@ -11,6 +11,7 @@
 		eager = false,
 		sizes = '(min-width: 64rem) 16rem, 48vw',
 		small = false,
+		thumb = false,
 		note,
 		width,
 		height
@@ -26,6 +27,9 @@
 		sizes?: string;
 		/** Миниатюра (списки): в заглушке вместо названия — первая буква. */
 		small?: boolean;
+		/** Миниатюра до ~5rem (строки списков): один файл w185 без srcset — хватает и на 2x, а
+		 *  разметка короче на два адреса. */
+		thumb?: boolean;
 		/** Строка под названием в заглушке: автор книги (обложки нет у каждой пятой). */
 		note?: string;
 		/** Размеры файла обложки (`cover_width`/`cover_height`): браузер знает пропорции до загрузки. */
@@ -72,13 +76,15 @@
 	const img = $derived(
 		cover && original
 			? { src: cover }
-			: cover
-				? {
-						src: imageAt(cover, 342),
-						srcset: widthSet(cover, [185, 342, 500]),
-						sizes
-					}
-				: {}
+			: cover && thumb
+				? { src: imageAt(cover, 185) }
+				: cover
+					? {
+							src: imageAt(cover, 342),
+							srcset: widthSet(cover, [185, 342, 500]),
+							sizes
+						}
+					: {}
 	);
 	const blurSrc = $derived(cover ? imageAt(cover, 185) : undefined);
 </script>

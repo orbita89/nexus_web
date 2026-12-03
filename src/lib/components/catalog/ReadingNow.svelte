@@ -29,13 +29,7 @@
 				<li>
 					<a href="/books/{book.slug}/read" class="book group" data-sveltekit-preload-data="off">
 						<span class="cover"
-							><Poster
-								title={book.title}
-								kind="book"
-								coverUrl={book.cover_url}
-								sizes="3.5rem"
-								small
-							/></span
+							><Poster title={book.title} kind="book" coverUrl={book.cover_url} thumb small /></span
 						>
 						<span class="min-w-0 flex-1">
 							<span class="title">{book.title}</span>
