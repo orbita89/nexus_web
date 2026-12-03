@@ -16,6 +16,7 @@
 	import { loadSection, type SectionData } from '#lib/catalog/section.ts';
 	import { liveQuery } from '#lib/social/card-live.svelte.ts';
 	import { onMount } from 'svelte';
+	import { allTags, type FilterTag } from '#lib/catalog/all-tags.ts';
 	import type { PageProps } from './$types';
 
 	// Раздел каталога: панель фильтров (CatalogFilters), порядок и одна выдача (ResultsFeed): фильмы
@@ -35,9 +36,8 @@
 			href
 				? {
 						href,
-						// Теги и размер архива — со статики: при фильтре грузится только выдача.
+						// Размер архива — со статики: при фильтре грузится только выдача.
 						data: await loadSection(fetch, new URL(href), page0.kind.slug, {
-							tags: page0.tags,
 							archiveSize: page0.archiveSize
 						})
 					}
@@ -58,7 +58,13 @@
 	);
 
 	const filtered = $derived(hasFilters(data.filters));
-	const tagName = $derived(data.tags.find((t) => t.slug === data.filters.tag)?.name);
+	// Теги — не в статике (all-tags.ts): грузим, только когда выбран тег (его название в заголовке
+	// и плашке фильтра).
+	let tags = $state<FilterTag[]>([]);
+	$effect(() => {
+		if (data.filters.tag && !tags.length) allTags().then((t) => (tags = t));
+	});
+	const tagName = $derived(tags.find((t) => t.slug === data.filters.tag)?.name);
 	const heading = $derived(
 		[data.kind.title, tagName, yearLabel(data.filters)].filter(Boolean).join(' · ')
 	);
@@ -139,7 +145,7 @@
 	filters={data.filters}
 	archive={archiveOn}
 	personName={data.personName}
-	tags={data.tags}
+	{tags}
 />
 
 <div

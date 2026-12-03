@@ -2,8 +2,6 @@
 // без фильтров) и для браузера (фильтры, порядок, поиск, возврат с карточки — после открытия
 // страницы). Оценки — из строк поиска (nexus_rating), отдельного запроса оценок нет.
 import { publicApi } from '#lib/api/client.ts';
-import { unwrap } from '#lib/api/errors.ts';
-import type { SchemaTagWithCount } from '#lib/api/generated/catalog.ts';
 import { readFilters, readMode } from '#lib/catalog/filters.ts';
 import { kindBySlug } from '#lib/catalog/kinds.ts';
 import { ratingsOf, settle } from '#lib/catalog/load.ts';
@@ -21,8 +19,8 @@ export async function loadSection(
 	fetch: typeof globalThis.fetch,
 	url: URL,
 	kindSlug: string,
-	/** Уже известное со статики (браузер при фильтрах): теги и размер архива не перезапрашиваем. */
-	known?: { tags: SchemaTagWithCount[]; archiveSize: number | null }
+	/** Уже известное со статики (браузер при фильтрах): размер архива не перезапрашиваем. */
+	known?: { archiveSize: number | null }
 ) {
 	const kind = kindBySlug(kindSlug)!;
 	const filters = readFilters(url);
@@ -36,13 +34,10 @@ export async function loadSection(
 	const was = want > PAGE_SIZE ? shown(feedKey(here)) : null;
 	const ready = was && was.items.length >= want ? was : null;
 
-	const [results, tags, person, archiveSize] = await Promise.all([
+	const [results, person, archiveSize] = await Promise.all([
 		ready
 			? { data: { items: ready.items, total: ready.total, offset }, error: null }
 			: settle(sectionPage(api, kind.kind, filters, mode, offset, want)),
-		known
-			? { data: known.tags, error: null }
-			: settle(unwrap(api.catalog.GET('/api/v1/catalog/tags'))),
 		personName(api, filters.person),
 		// Размер архива — для подписи «ещё N в архиве»; меняется только при пересборке архива.
 		known ? known.archiveSize : kind.kind === 'movie' ? archiveMovies(fetch, url.origin) : null
@@ -54,8 +49,7 @@ export async function loadSection(
 		ratings: ready ? ready.ratings : ratingsOf(results.data?.items ?? []),
 		list: results,
 		personName: person,
-		archiveSize,
-		tags: (tags.data ?? []).toSorted((a, b) => a.name.localeCompare(b.name, 'ru'))
+		archiveSize
 	};
 }
 

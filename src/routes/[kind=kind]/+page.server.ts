@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { publicApi } from '#lib/api/client.ts';
 import { safeBanners } from '#lib/catalog/banners.ts';
 import { loadSection } from '#lib/catalog/section.ts';
+import { slim } from '#lib/catalog/person-page.ts';
 import type { PageServerLoad } from './$types';
 
 // Раздел без фильтров (/films, /series, …) — статика: первые карточки «Рекомендуемых» с
@@ -26,5 +27,8 @@ export const load: PageServerLoad = async ({ fetch, url, params, untrack }) => {
 	// без фильтров пустым не бывает — пусто значит, что индекс поиска ещё не готов).
 	if (data.list.error) error(503, data.list.error);
 	if (!data.list.data?.items.length) error(503, 'Каталог временно недоступен.');
-	return { ...data, banners };
+	// В статику — только поля плитки (без IMDb, оригинального названия, статуса): оценки и так
+	// отдельно (ratings), «Показать ещё» догружает следующие страницы из браузера.
+	const list = { ...data.list, data: { ...data.list.data, items: data.list.data.items.map(slim) } };
+	return { ...data, list, banners };
 };

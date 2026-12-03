@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { allTags, type FilterTag } from '#lib/catalog/all-tags.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { unwrap } from '#lib/api/errors.ts';
@@ -50,7 +51,8 @@
 		/** «Архив» включён (readArchive). */
 		archive: boolean;
 		personName: string | null;
-		tags: SchemaTagWithCount[];
+		/** Теги для плашки выбранного; список для выбора грузится сам (allTags), когда нужен. */
+		tags: FilterTag[];
 		titleField?: boolean;
 		archiveField?: boolean;
 	} = $props();
@@ -273,12 +275,11 @@
 	let tagKind = $state<SchemaTagWithCount['kind']>('genre');
 	async function tagOptions(q: string): Promise<Suggestion[]> {
 		const needle = norm(q.trim());
-		const counts = await tagsOfKind();
-		const inKind = (t: SchemaTagWithCount) =>
-			counts.size ? counts.has(t.slug) : !!t.entities_count;
+		const [counts, all] = await Promise.all([tagsOfKind(), allTags()]);
+		const inKind = (t: FilterTag) => (counts.size ? counts.has(t.slug) : !!t.entities_count);
 		// Показываем одну вкладку целиком: раньше жанры и теги шли подряд двумя разделами, и
 		// теги оказывались под сгибом панели.
-		return tags
+		return all
 			.filter((t) => t.kind === tagKind && inKind(t) && norm(t.name).includes(needle))
 			.map((t) => ({
 				value: t.slug,
