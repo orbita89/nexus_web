@@ -8,11 +8,13 @@
 	import { me } from '#lib/social/me.svelte.ts';
 	import { dropLegacyStorage } from '#lib/utils/legacy-storage.ts';
 	import { onMount } from 'svelte';
+	import { preloadData } from '$app/navigation';
+	import { startHoverPreload } from '#lib/utils/hover-preload.ts';
 	import { KINDS } from '#lib/catalog/kinds.ts';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
-	let { children, data }: LayoutProps = $props();
+	let { children }: LayoutProps = $props();
 
 	// Снимок «моего» (me.svelte.ts): вход, выход, смена пользователя; при возврате на вкладку —
 	// перечитать, если устарел (запрос с If-None-Match, обычно 304).
@@ -24,6 +26,10 @@
 	// подгружаем, когда страница загрузилась и браузер свободен; место справа зарезервировано
 	// отступом, вёрстка не прыгает. Уже lg панель — выезжающий лист за краем экрана: грузим её
 	// (и её запросы к API) только когда лист впервые открыли иконкой в шапке.
+	// Предзагрузка страницы при задержке курсора на ссылке — с лимитом (hover-preload.ts):
+	// не больше 5 за 10 с, затем пауза 30 с; не на сенсорных экранах и не при экономии трафика.
+	onMount(() => startHoverPreload(preloadData));
+
 	let ChatPanel = $state<Component>();
 	let chatWanted = $state(false);
 	const loadChat = () =>
