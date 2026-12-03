@@ -38,6 +38,12 @@ const LOCAL_RE = /^https?:\/\/localhost(?::\d+)?(?=\/covers\/)/;
 const FILEPATH_RE =
 	/^https?:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/([^?#]+\.(?:jpe?g|png|webp))(?:[?#].*)?$/i;
 
+/**
+ * Превью Wikimedia — через наш шлюз (nginx: /covers/wiki/… → upload.wikimedia.org): со своего
+ * домена, без сторонних cookie, из своего кэша.
+ */
+const WIKI_PROXY = '/covers/wiki/';
+
 function commonsThumb(file: string, width: number): string {
 	let name: string;
 	try {
@@ -53,7 +59,7 @@ function commonsThumb(file: string, width: number): string {
 		String.fromCharCode(parseInt(h, 16))
 	);
 	const w = WIKI.find((s) => s >= width) ?? WIKI[WIKI.length - 1];
-	return `https://upload.wikimedia.org/wikipedia/commons/thumb/${hash[0]}/${hash.slice(0, 2)}/${enc}/${w}px-${enc}`;
+	return `${WIKI_PROXY}wikipedia/commons/thumb/${hash[0]}/${hash.slice(0, 2)}/${enc}/${w}px-${enc}`;
 }
 
 const YT_RE = /^(https:\/\/i\.ytimg\.com\/vi(?:_webp)?\/[\w-]+\/)(\w+)(\.\w+)$/;
@@ -73,12 +79,12 @@ export function imageAt(url: string, width: number): string {
 	if (wiki) {
 		const max = Number(wiki[2]);
 		const w = Math.min(WIKI.find((s) => s >= width) ?? max, max);
-		return `${wiki[1]}${w}px-${wiki[3]}`;
+		return `${wiki[1].replace(/^https:\/\/(?:upload|thumb)\.wikimedia\.org\//, WIKI_PROXY)}${w}px-${wiki[3]}`;
 	}
 	const orig = WIKI_ORIG_RE.exec(url);
 	if (orig) {
 		const w = WIKI.find((s) => s >= width) ?? 1280;
-		return `${orig[1]}thumb/${orig[2]}${orig[3]}/${w}px-${orig[3]}`;
+		return `${WIKI_PROXY}wikipedia/commons/thumb/${orig[2]}${orig[3]}/${w}px-${orig[3]}`;
 	}
 	const yt = YT_RE.exec(url);
 	if (yt) {
