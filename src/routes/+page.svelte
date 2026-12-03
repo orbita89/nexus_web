@@ -143,12 +143,12 @@
 			<source
 				type="image/avif"
 				srcset="/cassandra-820.avif 820w, /cassandra.avif 1536w"
-				sizes="100vw"
+				sizes="(min-width: 40rem) 86vw, 100vw"
 			/>
 			<source
 				type="image/webp"
 				srcset="/cassandra-820.webp 820w, /cassandra.webp 1536w"
-				sizes="100vw"
+				sizes="(min-width: 40rem) 86vw, 100vw"
 			/>
 			<img
 				src="/cassandra.webp"
