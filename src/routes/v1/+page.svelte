@@ -73,26 +73,26 @@
 		<div class="absolute inset-0 bg-[rgba(70,38,6,0.28)]"></div>
 		<!-- Затемнение вниз: к «Подборкам» от картины остаётся лишь тёмный отсвет. -->
 		<div
-			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.15)_0%,rgba(8,6,4,0.4)_42%,rgba(8,6,4,0.85)_62%,rgba(8,6,4,0.97)_82%,#080604_100%)]"
+			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.15)_0%,rgba(12,10,7,0.4)_42%,rgba(12,10,7,0.85)_62%,rgba(12,10,7,0.97)_82%,#0c0a07_100%)]"
 		></div>
 		<!-- Подложка под текстом: на широком экране слева (арт по краям остаётся виден), на узком
 		     текст лежит прямо на картине — там она затемняется целиком, иначе подзаголовок
 		     попадал на светлое лицо и не читался. -->
 		<div
-			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.55)_0%,rgba(8,6,4,0.75)_60%,rgba(8,6,4,0.85)_100%)] sm:bg-[linear-gradient(to_right,rgba(8,6,4,0.88)_0%,rgba(8,6,4,0.6)_28%,transparent_55%)]"
+			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.55)_0%,rgba(12,10,7,0.75)_60%,rgba(12,10,7,0.85)_100%)] sm:bg-[linear-gradient(to_right,rgba(12,10,7,0.88)_0%,rgba(12,10,7,0.6)_28%,transparent_55%)]"
 		></div>
 	</div>
 
 	<div class="relative mx-auto w-full max-w-[150rem] px-4 lg:px-8 2xl:px-12">
 		<h1
-			class="max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(8,6,4,0.6)] sm:text-5xl lg:text-6xl"
+			class="max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(12,10,7,0.6)] sm:text-5xl lg:text-6xl"
 		>
 			Всё, что смотрят, читают и проходят
 		</h1>
 		<!-- Одна строка: разделы каталога и так названы чипами под поиском, здесь — только то,
 		     чего в них нет: оценки, рецензии и связь книги с экранизацией. -->
 		<p
-			class="mt-4 max-w-lg text-base-content/70 drop-shadow-[0_1px_8px_rgba(8,6,4,0.8)] sm:text-lg"
+			class="mt-4 max-w-lg text-base-content/70 drop-shadow-[0_1px_8px_rgba(12,10,7,0.8)] sm:text-lg"
 		>
 			Оценки, рецензии и обсуждения — от книги до её экранизации.
 		</p>
@@ -102,7 +102,7 @@
 		<!-- Цифра под поиском: сумма разделов из тех же запросов, что и полосы — отдельного
 		     запроса не стоит, а на вопрос «что тут вообще есть» отвечает сразу. -->
 		{#if data.total}
-			<p class="mt-4 text-sm text-base-content/50 drop-shadow-[0_1px_8px_rgba(8,6,4,0.8)]">
+			<p class="mt-4 text-sm text-base-content/50 drop-shadow-[0_1px_8px_rgba(12,10,7,0.8)]">
 				{count(data.total, ['произведение', 'произведения', 'произведений'])} на сайте{#if data.archive}
 					<span class="mx-1 text-base-content/30">·</span>ещё
 					{count(data.archive, ['фильм', 'фильма', 'фильмов'])} в архиве{/if}

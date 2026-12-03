@@ -127,7 +127,7 @@
 {/snippet}
 
 <section
-	class="relative mx-[calc(50%-50cqw)] -mt-[5.5rem] mb-10 flex min-h-[30rem] w-[100cqw] flex-col justify-center pt-[9.5rem] pb-12 sm:min-h-[70vh] sm:pt-[11rem]"
+	class="relative mx-[calc(50%-50cqw)] -mt-[5.5rem] mb-10 flex min-h-[30rem] w-[100cqw] flex-col justify-center pt-[8rem] pb-12 sm:min-h-[70vh]"
 >
 	<!-- «Кассандра» Эвелин де Морган в авторской неоновой гамме — она даёт глубину, которой
 	     нет у плоской перекраски. Чуть приглушена по насыщенности, чтобы не спорить с
@@ -168,32 +168,35 @@
 		<!-- Затемнение сверху под шапкой: меню над картиной читается, а сама картина ниже не
 		     темнеет — золотая середина между «видно меню» и «видно Кассандру». -->
 		<div
-			class="absolute inset-x-0 top-0 h-40 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.45)_0%,rgba(8,6,4,0.15)_55%,transparent_100%)]"
+			class="absolute inset-x-0 top-0 h-40 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.45)_0%,rgba(12,10,7,0.15)_55%,transparent_100%)]"
 		></div>
 		<!-- Затемнение вниз: к «Подборкам» от картины остаётся лишь тёмный отсвет. -->
 		<div
-			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.15)_0%,rgba(8,6,4,0.4)_42%,rgba(8,6,4,0.85)_62%,rgba(8,6,4,0.97)_82%,#080604_100%)]"
+			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.15)_0%,rgba(12,10,7,0.4)_42%,rgba(12,10,7,0.85)_62%,rgba(12,10,7,0.97)_82%,#0c0a07_100%)]"
 		></div>
 		<!-- Подложка под текстом: на широком экране слева (арт по краям остаётся виден), на узком
 		     текст лежит прямо на картине — там она затемняется целиком, иначе подзаголовок
 		     попадал на светлое лицо и не читался. -->
 		<div
-			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.55)_0%,rgba(8,6,4,0.75)_60%,rgba(8,6,4,0.85)_100%)] sm:bg-[linear-gradient(to_right,rgba(8,6,4,0.88)_0%,rgba(8,6,4,0.6)_28%,transparent_55%)]"
+			class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(12,10,7,0.55)_0%,rgba(12,10,7,0.75)_60%,rgba(12,10,7,0.85)_100%)] sm:bg-[linear-gradient(to_right,rgba(12,10,7,0.88)_0%,rgba(12,10,7,0.6)_28%,transparent_55%)]"
 		></div>
 	</div>
 
-	<div class="relative mx-auto w-full max-w-[150rem] px-4 lg:px-8 2xl:px-12">
+	<!-- Сдвиг вниз — translate: отступ при justify-center делился пополам и почти не двигал блок. -->
+	<div
+		class="relative mx-auto w-full max-w-[150rem] translate-y-6 px-4 sm:translate-y-14 lg:px-8 2xl:px-12"
+	>
 		<!-- Та же ширина, что у блоков ниже (.v2): на широком экране поиск не уезжает влево. -->
 		<div class="mx-auto max-w-[96rem]">
 			<h1
-				class="max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(8,6,4,0.6)] sm:text-5xl lg:text-6xl"
+				class="max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(12,10,7,0.6)] sm:text-5xl lg:text-6xl"
 			>
 				Всё, что смотрят, читают и проходят
 			</h1>
 			<!-- Одна строка: разделы каталога и так названы чипами под поиском, здесь — только то,
 		     чего в них нет: оценки, рецензии и связь книги с экранизацией. -->
 			<p
-				class="mt-4 max-w-lg text-base-content/70 drop-shadow-[0_1px_8px_rgba(8,6,4,0.8)] sm:text-lg"
+				class="mt-4 max-w-lg text-base-content/70 drop-shadow-[0_1px_8px_rgba(12,10,7,0.8)] sm:text-lg"
 			>
 				Оценки, рецензии и обсуждения — от книги до её экранизации.
 			</p>
