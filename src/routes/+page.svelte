@@ -139,13 +139,13 @@
 	<div
 		class="hero-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[170%] overflow-hidden sm:h-[125%]"
 	>
-		<!-- Широкий экран — свой кадр той же картины 1536×800 (от рук до пояса, пропорции экрана):
+		<!-- Широкий экран — свой кадр той же картины 1536×920 (от рук до складок платья, пропорции экрана):
 		     ложится во всю ширину почти без обрезки, поэтому при любой ширине видны руки и фигура и нет
 		     пустого тёмного поля. На большом экране — не шире 150vh («отдалена»), прижата
 		     к правому краю, слева (под текстом) уходит в темноту. Яркость и насыщенность широкого кадра «запечены» в файл:
 		     CSS-фильтр вместе с маской Chrome рисовал кусками — «битые» квадраты. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
 		<picture
-			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:h-[78%] sm:w-full sm:[mask-image:none] xl:ml-auto xl:w-[min(100%,140vh)] xl:[mask-image:linear-gradient(to_right,transparent_0%,#000_30%)]"
+			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:h-[90%] sm:w-full sm:[mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] xl:ml-auto xl:w-[min(100%,130vh)] xl:[mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%),linear-gradient(to_right,transparent_0%,#000_30%)] xl:[mask-composite:intersect]"
 		>
 			<source media="(min-width: 40rem)" type="image/avif" srcset="/cassandra-wide.avif" />
 			<source media="(min-width: 40rem)" type="image/webp" srcset="/cassandra-wide.webp" />
