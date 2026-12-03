@@ -23,6 +23,13 @@
 	} = $props();
 
 	let track = $state<HTMLUListElement | undefined>(undefined);
+	// Ширина плитки ряда (те же w-*, что у <li> ниже) — для sizes постера: на десктопе плитка
+	// 160 px, и браузер берёт w185 (~10 КБ), а не w342 (~40 КБ), как для сетки каталога.
+	const tileSizes = $derived(
+		wide
+			? '(min-width: 64rem) 14rem, (min-width: 40rem) 12rem, 10rem'
+			: '(min-width: 96rem) 11rem, (min-width: 64rem) 10rem, (min-width: 40rem) 9rem, 8rem'
+	);
 </script>
 
 <!-- Полоса постеров: на телефоне листается пальцем, на десктопе — колёсом, тачпадом или кнопками < >. -->
@@ -43,7 +50,7 @@
 				{#if badges[entity.id]}
 					<span class="mb-1.5 badge badge-ghost badge-sm">{badges[entity.id]}</span>
 				{/if}
-				<EntityCard {entity} rating={ratings[entity.slug]} {showKind} />
+				<EntityCard {entity} rating={ratings[entity.slug]} {showKind} sizes={tileSizes} />
 			</li>
 		{/each}
 	</ul>

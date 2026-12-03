@@ -31,7 +31,8 @@
 		showKind = false,
 		wall = false,
 		row,
-		rating
+		rating,
+		sizes
 	}: {
 		entity: CardEntity;
 		/** Средняя оценка (пакетно на страницу); нет оценок — без бейджа. */
@@ -44,6 +45,9 @@
 		wall?: boolean;
 		/** Список, из которого открыли карточку: по нему там листают соседние работы. */
 		row?: Row;
+		/** Ширина плитки на экране (атрибут sizes постера): в ряду она узкая — браузер берёт файл
+		 *  меньше. Без него — как в сетке каталога. */
+		sizes?: string;
 	} = $props();
 
 	let failed = $state(false);
@@ -116,6 +120,7 @@
 				kind={entity.kind}
 				coverUrl={entity.cover_url}
 				note={authors || undefined}
+				{sizes}
 			/>
 		{/if}
 	</div>
