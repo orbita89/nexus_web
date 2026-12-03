@@ -110,9 +110,10 @@
 		     base-100 (иначе на стыке со свечением фона видна прямая линия). Кнопки — снаружи. -->
 		<div class={['absolute inset-0 bg-black', !fullscreen && fade]}>
 			{#if coverUrl}
-				<!-- Размыто в 3xl — хватает крошечной версии (TMDB w185, ~10 КБ вместо сотен). -->
+				<!-- Размыто в 3xl (64 px) — детали не видны, хватает самой маленькой версии (TMDB w92,
+				     ~3 КБ). Это первая картинка экрана (LCP на телефоне): чем меньше, тем раньше. -->
 				<img
-					src={imageAt(coverUrl, 185)}
+					src={imageAt(coverUrl, 92)}
 					alt=""
 					class="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-3xl"
 				/>
