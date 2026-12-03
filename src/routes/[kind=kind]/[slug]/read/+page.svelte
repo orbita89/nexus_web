@@ -7,6 +7,8 @@
 	import { HIGHLIGHT_COLORS, colorHex, type Annotation } from '#lib/reader/annotations.ts';
 	import { idbCache } from '#lib/reader/cache.ts';
 	import { OpenError, openBook, savePlace, savedPlace } from '#lib/reader/open.ts';
+	import { saveReading } from '#lib/reader/reading.ts';
+	import { shownCover } from '#lib/catalog/image-size.ts';
 	import {
 		FONT_MAX,
 		FONT_MIN,
@@ -516,6 +518,14 @@
 					if (cfi) {
 						currentCfi = cfi;
 						savePlace(data.slug, cfi);
+						// «Читаю» на главной: книга, обложка и сколько прочитано.
+						if (session.user)
+							saveReading(session.user.username, {
+								slug: data.slug,
+								title: data.title,
+								cover_url: shownCover(data.cover_url),
+								fraction: fraction
+							});
 					}
 				});
 				// Клавиши внутри страницы книги (iframe) — те же, что снаружи.

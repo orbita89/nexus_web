@@ -13,8 +13,8 @@
 	import { count } from '#lib/catalog/labels.ts';
 	import Seo from '#lib/components/catalog/Seo.svelte';
 	import TagChips from '#lib/components/catalog/TagChips.svelte';
-	// Старая главная (v1): данные — загрузчик главной (re-export), поэтому и тип — её.
-	import type { PageServerData } from '../$types';
+	// Старая главная (v1): свой загрузчик (копия прежнего загрузчика главной).
+	import type { PageServerData } from './$types';
 
 	let { data }: { data: PageServerData } = $props();
 

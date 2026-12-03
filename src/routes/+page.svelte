@@ -3,6 +3,7 @@
 	/** Кадров афиши на раздел: 3 фильма, 3 сериала, 3 книги… — без повторов. */
 	const SPOTS_PER_KIND = 3;
 	import ContinueStrip from '#lib/components/catalog/ContinueStrip.svelte';
+	import ReadingNow from '#lib/components/catalog/ReadingNow.svelte';
 	import PersonAvatar from '#lib/components/catalog/PersonAvatar.svelte';
 	import RoomIcon from '#lib/components/chat/RoomIcon.svelte';
 	import HeroSearch from '#lib/components/catalog/HeroSearch.svelte';
@@ -13,7 +14,6 @@
 	import { buildFeaturedUrl } from '#lib/social/featured.ts';
 	import Seo from '#lib/components/catalog/Seo.svelte';
 	import StudioCard from '#lib/components/catalog/StudioCard.svelte';
-	import TutorDrawer from '#lib/components/tutor/TutorDrawer.svelte';
 	import { page } from '$app/state';
 	import { session } from '#lib/auth/session.svelte.ts';
 	import { loginUrl } from '#lib/utils/redirect.ts';
@@ -26,39 +26,22 @@
 	// разделы плитками (обложки — акцент, а не обои), рейтинг списком, подборки и сообщество.
 	let { data }: { data: PageServerData } = $props();
 
-	const sections = $derived(data.sections.filter((s) => s.result.data?.items.length));
+	const sections = $derived(data.sections.filter((s) => s.items.length));
 	/** Плитки разделов: первая (фильмы) — крупная. */
 	const tiles = $derived(
 		sections.map((s) => ({
 			...s,
-			total: s.result.data?.total ?? 0,
-			covers: (s.result.data?.items ?? []).filter((e) => e.cover_url).slice(1, 4),
+			covers: s.items.filter((e) => e.cover_url).slice(1, 4),
 			// Мозаика: шесть обложек с лучшей оценкой — плитка про раздел, а не про одну работу.
-			wall: (s.result.data?.items ?? [])
+			wall: s.items
 				.filter((e) => e.cover_url)
-				.toSorted(
-					(a, b) => (data.ratings[b.slug]?.average ?? 0) - (data.ratings[a.slug]?.average ?? 0)
-				)
+				.toSorted((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
 				.slice(0, 6)
 		}))
 	);
-	/** Подборки: редакции, затем новые публичные — шесть карточек, ровные ряды по 2 и по 3. */
-	/** Люди: сначала с фото — карточка с инициалами рядом с портретами выглядит дырой. */
-	const faces = $derived(
-		[...data.people.filter((p) => p.photo_url), ...data.people.filter((p) => !p.photo_url)].slice(
-			0,
-			12
-		)
-	);
-	const featured = $derived(
-		[
-			...new Map(
-				[...data.featured, ...data.publicCollections]
-					.filter((c) => c.preview?.length)
-					.map((c) => [c.id, c])
-			).values()
-		].slice(0, 6)
-	);
+	// Люди (сначала с фото) и подборки (редакции, затем публичные) — уже отобраны загрузчиком.
+	const faces = $derived(data.people);
+	const featured = $derived(data.collections);
 	/**
 	 * Афиша: по одной работе из каждого раздела — фильм, сериал, книга, игра, картина — сменяются
 	 * сами. Одна вечная «Обсессия» говорила бы, что тут только кино.
@@ -67,15 +50,13 @@
 		// По кругу: 1-й фильм, 1-й сериал, 1-я книга… потом вторые — сортировка устойчивая.
 		sections
 			.flatMap((s) => {
-				const list = (s.result.data?.items ?? [])
-					.filter((x) => x.cover_url)
-					.slice(0, SPOTS_PER_KIND);
+				const list = s.items.filter((x) => x.cover_url).slice(0, SPOTS_PER_KIND);
 				return list.map((e, n) => ({
 					entity: e,
 					kind: s.one,
 					n,
 					of: list.length,
-					rating: data.ratings[e.slug]?.average
+					rating: e.rating
 				}));
 			})
 			.toSorted((a, b) => a.n - b.n)
@@ -85,7 +66,7 @@
 		[0, 1, 2]
 			.flatMap((n) =>
 				sections.flatMap((s) => {
-					const e = s.result.data?.items.filter((x) => !spotIds.has(x.id))[n];
+					const e = s.items.filter((x) => !spotIds.has(x.id))[n];
 					return e ? [{ entity: e, kind: s.one }] : [];
 				})
 			)
@@ -219,15 +200,18 @@
 			onfocusout={() => (paused = false)}
 		>
 			<div class="spot">
+				<!-- Фон — только текущий кадр, предыдущий (затухает) и следующий (заранее): все 15
+				     лежат в одном месте экрана, и loading="lazy" грузил бы их все сразу. -->
 				{#each spots as { entity }, i (entity.id)}
-					<img
-						class="spot-bg"
-						class:on={i === active}
-						src={entity.cover_url ? imageAt(entity.cover_url, 185) : undefined}
-						alt=""
-						aria-hidden="true"
-						loading={i === 0 ? 'eager' : 'lazy'}
-					/>
+					{@const d = (i - active + spots.length) % spots.length}
+					{#if d <= 1 || d === spots.length - 1}<img
+							class="spot-bg"
+							class:on={i === active}
+							src={entity.cover_url ? imageAt(entity.cover_url, 185) : undefined}
+							alt=""
+							aria-hidden="true"
+							loading={i === active ? 'eager' : 'lazy'}
+						/>{/if}
 				{/each}
 				{#key active}
 					{@const s = spots[active]}
@@ -273,6 +257,9 @@
 			</div>
 		</section>
 	{/if}
+
+	<!-- «Читаю»: начатые книги — только в браузере, из списка на устройстве. -->
+	<ReadingNow {head} />
 
 	<!-- Разделы: бенто. В плитке — главная работа раздела на весь блок. -->
 	{#if tiles.length}
@@ -432,7 +419,7 @@
 			{@render head('v2-now', 'Актуальное', undefined, 'Все', '04')}
 			<ol class="chart">
 				{#each picks as { entity, kind }, n (entity.id)}
-					{@const rating = data.ratings[entity.slug]?.average}
+					{@const rating = entity.rating}
 					<li>
 						<a href={entityHref(entity)} class="chart-row group">
 							<span class="chart-n">{String(n + 1).padStart(2, '0')}</span>
@@ -519,8 +506,11 @@
 	{/if}
 </div>
 
+<!-- Чат ИИ — отдельным куском кода, только когда спросили: гостю и большинству не нужен. -->
 {#if askTag}
-	<TutorDrawer bind:open={askOpen} slug={askTag.slug} target="tag" title={askTag.name} />
+	{#await import('#lib/components/tutor/TutorDrawer.svelte') then { default: TutorDrawer }}
+		<TutorDrawer bind:open={askOpen} slug={askTag.slug} target="tag" title={askTag.name} />
+	{/await}
 {/if}
 
 <style>

@@ -3,7 +3,8 @@ import { unwrap } from '#lib/api/errors.ts';
 import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 import { listStudios } from '#lib/catalog/studios.ts';
 import { KINDS } from '#lib/catalog/kinds.ts';
-import { ratingsOf, settle } from '#lib/catalog/load.ts';
+import { settle } from '#lib/catalog/load.ts';
+import { homeCollections, homeFaces, homeRoom, homeTag, homeWork } from '#lib/catalog/home-page.ts';
 import { archiveMovies, listPage } from '#lib/catalog/search.ts';
 import { DEFAULT_SORT } from '#lib/catalog/sort.ts';
 import { listTags, type TagEntry } from '#lib/catalog/tags.ts';
@@ -13,6 +14,12 @@ import type { PageServerLoad } from './$types';
 const STRIP_SIZE = 12;
 /** Людей в ленте: круглые портреты мельче постеров, их влезает больше. */
 const PEOPLE_SIZE = 30;
+/** Портретов на экране — из PEOPLE_SIZE, сначала с фото. */
+const FACES_SHOWN = 12;
+/** Подборок на экране: ровные ряды по 2 и по 3. */
+const COLLECTIONS_SHOWN = 6;
+/** Тегов в бегущих строках (три строки по 15). */
+const THEMES_SHOWN = 45;
 /** Каналов: четыре штуки — две строки по две, показывают, что в чате живут. */
 const ROOMS_SIZE = 4;
 /** Студий на главной: самые крупные по числу работ, ровно два ряда по шесть. */
@@ -91,25 +98,29 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 			// Студии — самые крупные, с логотипом вперёд (подсказки фасета, в БД не ходит).
 			settle(listStudios(api, { limit: STUDIOS_SIZE * 2 }))
 		]);
-	// Оценки всех полос — из строк выдачи поиска (nexus_rating), без запроса.
-	const ratings = ratingsOf(sections.flatMap((s) => s.result.data?.items ?? []));
 	const all: TagEntry[] = tags.data ?? [];
 	return {
-		sections,
+		// Разделы — только поля плитки и средняя оценка в самой работе (без IMDb, статуса и т.п.).
+		sections: sections.map(({ result, ...k }) => ({
+			...k,
+			total: result.data?.total ?? 0,
+			items: (result.data?.items ?? []).map(homeWork)
+		})),
 		// Сколько всего в каталоге: сумма total по разделам — цифра под поиском.
 		total: sections.reduce((sum, s) => sum + (s.result.data?.total ?? 0), 0),
 		archive,
-		people: people.data?.items ?? [],
-		rooms: rooms.data?.items ?? [],
-		// Подборки редакции — порядок как пришёл; ошибка или пусто — блок скрыт.
-		featured: featured.data ?? [],
-		publicCollections: publicCollections.data?.items ?? [],
+		people: homeFaces(people.data?.items ?? [], FACES_SHOWN),
+		rooms: (rooms.data?.items ?? []).map(homeRoom),
+		// Подборки редакции — порядок как пришёл, затем новые публичные; пусто — блок скрыт.
+		collections: homeCollections(
+			[featured.data ?? [], publicCollections.data?.items ?? []],
+			COLLECTIONS_SHOWN
+		),
 		studios: (studios.data ?? []).slice(0, STUDIOS_SIZE),
-		ratings,
 		// Жанры — по два на раздел, иначе блок целиком занимают фильмы: у них тегов на порядок
 		// больше, и «Драма» с «Комедией» вытесняют и книги, и картины. Жанр берём только раз:
 		// «Драма» есть и в фильмах, и в сериалах — две одинаковые плитки читались как сбой.
-		genres: takenGenres(all),
+		genres: takenGenres(all).map((g) => ({ ...g, tag: homeTag(g.tag) })),
 		// Темы — всё, что не жанр: чипами и без чисел. Набираем так же по разделам: по общему
 		// счётчику весь блок заняли бы стили живописи — у фильмов таких меток почти нет.
 		themes: [
@@ -122,5 +133,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 				).map((t) => [t.slug, t])
 			).values()
 		]
+			.slice(0, THEMES_SHOWN)
+			.map(homeTag)
 	};
 };

@@ -23,5 +23,5 @@ export const load: PageLoad = async ({ fetch, url, params }) => {
 	);
 	const file = bookFile(entity.metadata);
 	if (!file.has) error(404, 'У этой книги пока нет файла.');
-	return { slug: entity.slug, title: entity.title, file };
+	return { slug: entity.slug, title: entity.title, cover_url: entity.cover_url ?? null, file };
 };
