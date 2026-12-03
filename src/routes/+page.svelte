@@ -159,16 +159,16 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.75] saturate-[0.78] sm:object-[50%_55%]"
+				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:object-[50%_55%]"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
 		     увеличенной картине давал «поплывшие» квадраты в Chrome. -->
-		<div class="absolute inset-0 bg-[rgba(60,32,4,0.34)]"></div>
+		<div class="absolute inset-0 bg-[rgba(60,32,4,0.24)]"></div>
 		<!-- Затемнение сверху под шапкой: меню над картиной читается, а сама картина ниже не
 		     темнеет — золотая середина между «видно меню» и «видно Кассандру». -->
 		<div
-			class="absolute inset-x-0 top-0 h-40 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.75)_0%,rgba(8,6,4,0.35)_55%,transparent_100%)]"
+			class="absolute inset-x-0 top-0 h-40 bg-[linear-gradient(to_bottom,rgba(8,6,4,0.45)_0%,rgba(8,6,4,0.15)_55%,transparent_100%)]"
 		></div>
 		<!-- Затемнение вниз: к «Подборкам» от картины остаётся лишь тёмный отсвет. -->
 		<div
