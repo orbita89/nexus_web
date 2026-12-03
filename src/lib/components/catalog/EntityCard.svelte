@@ -24,6 +24,7 @@
 	import { yearOf } from '#lib/catalog/labels.ts';
 	import RatingBadge from '#lib/components/social/RatingBadge.svelte';
 	import Poster from './Poster.svelte';
+	import { Near } from '#lib/utils/near.svelte.ts';
 
 	let {
 		entity,
@@ -32,7 +33,8 @@
 		wall = false,
 		row,
 		rating,
-		sizes
+		sizes,
+		deferImage = false
 	}: {
 		entity: CardEntity;
 		/** Средняя оценка (пакетно на страницу); нет оценок — без бейджа. */
@@ -48,7 +50,18 @@
 		/** Ширина плитки на экране (атрибут sizes постера): в ряду она узкая — браузер берёт файл
 		 *  меньше. Без него — как в сетке каталога. */
 		sizes?: string;
+		/** Обложку — только когда плитка подходит к экрану (за 300 px). loading="lazy" у Chrome
+		 *  срабатывает за 1–2 экрана и на телефоне качал всю сетку (~40 КБ на обложку) сразу. До
+		 *  этого — плашка с названием, как у работы без обложки. */
+		deferImage?: boolean;
 	} = $props();
+
+	const near = new Near('300px 0px');
+	let root = $state<HTMLElement>();
+	$effect(() => {
+		if (deferImage) near.el = root;
+	});
+	const coverUrl = $derived(deferImage && !near.ready ? null : entity.cover_url);
 
 	let failed = $state(false);
 	/** Холст загрузился — до этого держим под него место, иначе в стене висят голые подписи. */
@@ -80,6 +93,7 @@
 <!-- Имя ссылки задаём явно: видимого текста под постером больше нет, а скринридер и поиск по
      странице должны по-прежнему находить карточку по названию. -->
 <a
+	bind:this={root}
 	href={entityHref(entity)}
 	onclick={() => row && rememberRow(row)}
 	aria-label={[entity.title, authors, meta, caption].filter(Boolean).join(' · ')}
@@ -118,7 +132,7 @@
 			<Poster
 				title={entity.title}
 				kind={entity.kind}
-				coverUrl={entity.cover_url}
+				{coverUrl}
 				note={authors || undefined}
 				{sizes}
 			/>

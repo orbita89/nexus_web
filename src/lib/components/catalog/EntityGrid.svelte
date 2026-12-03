@@ -32,9 +32,12 @@
 	// w500 (~75 КБ) там, где хватает w342 (~40 КБ).
 	const tileSizes =
 		'(min-width: 2400px) 8vw, (min-width: 1900px) 9vw, (min-width: 96rem) 11vw, (min-width: 64rem) 14vw, (min-width: 48rem) calc((100vw - 6rem) / 4), (min-width: 40rem) calc((100vw - 4rem) / 3), calc((100vw - 3rem) / 2)';
+	/** Первые плитки — с обложкой прямо в HTML (верх сетки на экране сразу); остальные — когда
+	 *  подходят к экрану (EntityCard deferImage). */
+	const EAGER = 6;
 </script>
 
-{#snippet tile(entity: SchemaEntitySummary)}
+{#snippet tile(entity: SchemaEntitySummary, index = 0)}
 	<EntityCard
 		{entity}
 		{showKind}
@@ -43,6 +46,7 @@
 		caption={caption?.(entity)}
 		rating={ratings[entity.slug]}
 		sizes={wall ? undefined : tileSizes}
+		deferImage={!wall && index >= EAGER}
 	/>
 {/snippet}
 
@@ -53,8 +57,8 @@
 	<ul
 		class="grid grid-cols-2 gap-x-4 gap-y-6 min-[1900px]:grid-cols-10 min-[2400px]:grid-cols-12 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8"
 	>
-		{#each entities as entity (entity.id)}
-			<li>{@render tile(entity)}</li>
+		{#each entities as entity, index (entity.id)}
+			<li>{@render tile(entity, index)}</li>
 		{/each}
 	</ul>
 {/if}
