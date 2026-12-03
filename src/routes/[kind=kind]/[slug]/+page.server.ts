@@ -3,6 +3,7 @@ import { BACKEND_URL, PRERENDER_ENTITIES } from '$app/env/private';
 import { createApi, publicApi } from '#lib/api/client.ts';
 import { unwrap } from '#lib/api/errors.ts';
 import { entityHref, kindByApi } from '#lib/catalog/kinds.ts';
+import { trimCast } from '#lib/catalog/card.ts';
 import { orError } from '#lib/catalog/load.ts';
 import type { EntryGenerator, PageServerLoad } from './$types';
 
@@ -110,7 +111,7 @@ export const load: PageServerLoad = async ({ fetch, url, params }) => {
 					.catch(() => [])
 			: undefined;
 
-	return { entity: forPage(entity), seasons, authorWorks, similar };
+	return { entity: trimCast(forPage(entity)), seasons, authorWorks, similar };
 };
 
 /** Похожих картин в статике (как Recommendations и ArtNav). */

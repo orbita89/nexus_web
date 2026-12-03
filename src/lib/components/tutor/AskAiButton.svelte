@@ -4,7 +4,6 @@
 	import { HERO_GLASS } from '#lib/components/card/buttons.ts';
 	import { loginUrl } from '#lib/utils/redirect.ts';
 	import type { TutorTarget } from '#lib/tutor/api.ts';
-	import TutorDrawer from './TutorDrawer.svelte';
 
 	// «Обсудить с ИИ» на странице книги или человека: страница статическая — кнопка одна для всех, а что она
 	// делает, решается в браузере: вошедшему открывает чат, гостю — вход.
@@ -14,6 +13,11 @@
 		target = 'book'
 	}: { slug: string; title: string; target?: TutorTarget } = $props();
 	let open = $state(false);
+	// Код чата с ИИ (~12 КБ) — не в первую загрузку карточки: грузим при первом нажатии.
+	let wanted = $state(false);
+	$effect(() => {
+		if (open) wanted = true;
+	});
 </script>
 
 {#snippet spark()}
@@ -40,5 +44,9 @@
 	<button type="button" class={HERO_GLASS} onclick={() => (open = true)}
 		>{@render spark()} Обсудить с ИИ</button
 	>
-	<TutorDrawer bind:open {slug} {target} {title} />
+	{#if wanted}
+		{#await import('./TutorDrawer.svelte') then { default: TutorDrawer }}
+			<TutorDrawer bind:open {slug} {target} {title} />
+		{/await}
+	{/if}
 {/if}

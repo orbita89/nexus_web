@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
 	import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 	import { kindByApi } from '#lib/catalog/kinds.ts';
 
@@ -8,6 +9,7 @@
 		coverUrl,
 		alt = '',
 		eager = false,
+		sizes = '(min-width: 64rem) 16rem, 48vw',
 		small = false,
 		note,
 		width,
@@ -20,6 +22,8 @@
 		alt?: string;
 		/** Постер над сгибом (карточка сущности) — грузить сразу. */
 		eager?: boolean;
+		/** Сколько постер занимает на экране (атрибут sizes) — по нему браузер берёт размер из srcset. */
+		sizes?: string;
 		/** Миниатюра (списки): в заглушке вместо названия — первая буква. */
 		small?: boolean;
 		/** Строка под названием в заглушке: автор книги (обложки нет у каждой пятой). */
@@ -54,15 +58,25 @@
 	 * привычной коробке, и обложка заполняет их целиком.
 	 */
 	const art = $derived(kind === 'painting');
+
+	// Обложка в сетке — 150–260 px: берём подходящий размер у TMDB/Wikimedia, а не исходник.
+	const img = $derived(
+		coverUrl
+			? {
+					src: imageAt(coverUrl, 342),
+					srcset: widthSet(coverUrl, [185, 342, 500]),
+					sizes
+				}
+			: {}
+	);
+	const blurSrc = $derived(coverUrl ? imageAt(coverUrl, 185) : undefined);
 </script>
 
 <div
 	class={[
 		'relative w-full overflow-hidden rounded-box',
 		art
-			? [
-					'flex aspect-square items-center justify-center bg-base-300 ring-1 ring-base-content/5'
-				]
+			? ['flex aspect-square items-center justify-center bg-base-300 ring-1 ring-base-content/5']
 			: [
 					'bg-base-300 shadow-md ring-1 ring-base-content/5',
 					kind === 'game' ? 'aspect-3/4' : 'aspect-2/3'
@@ -72,7 +86,7 @@
 	{#if showImage && art}
 		<!-- Фон плитки: та же картина, увеличенная и размытая. Декоративная — вне доступности. -->
 		<img
-			src={coverUrl}
+			src={blurSrc}
 			alt=""
 			aria-hidden="true"
 			loading={eager ? 'eager' : 'lazy'}
@@ -81,7 +95,7 @@
 		/>
 		<!-- Размер по самому холсту (max-* + w/h auto), поэтому рама облегает картину, а не ячейку. -->
 		<img
-			src={coverUrl}
+			{...img}
 			{alt}
 			{...load}
 			class="relative max-h-[86%] max-w-[86%] rounded-[2px] object-contain shadow-[0_8px_24px_-6px_rgba(0,0,0,0.85)] ring-1 ring-black/50"
@@ -89,7 +103,7 @@
 		/>
 	{:else if showImage}
 		<img
-			src={coverUrl}
+			{...img}
 			{alt}
 			{...load}
 			class="h-full w-full object-cover"

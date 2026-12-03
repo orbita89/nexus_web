@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageAt } from '#lib/catalog/image-size.ts';
 	// Логотип студии — PNG с прозрачностью, часто тёмный: на светлой подложке в любой теме. Название
 	// всегда написано рядом, поэтому alt пустой. Нет логотипа или не загрузился — ничего не рисуем.
 	let { url, size = 'sm' }: { url?: string | null; size?: 'sm' | 'lg' } = $props();
@@ -14,7 +15,9 @@
 		]}
 	>
 		<img
-			src={url}
+			src={size === 'sm' ? imageAt(url, 92) : url}
+			width={size === 'sm' ? 28 : 168}
+			height={size === 'sm' ? 16 : 84}
 			alt=""
 			loading={size === 'sm' ? 'lazy' : 'eager'}
 			decoding="async"

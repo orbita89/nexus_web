@@ -4,6 +4,8 @@ import {
 	aboutRows,
 	aboutTitle,
 	creditGroups,
+	trimCast,
+	creditTotals,
 	isReleased,
 	originalTitle,
 	productionOf,
@@ -119,6 +121,17 @@ describe('creditGroups', () => {
 			['Stunts', 6]
 		]);
 		expect(creditGroups([])).toEqual([]);
+	});
+});
+
+describe('trimCast', () => {
+	it('актёров — первые 12 и сколько всего; создатели целиком; группа знает итог', () => {
+		const actors = Array.from({ length: 20 }, (_, i) => credit('actor', `Актёр ${i}`));
+		const entity = trimCast({ credits: [credit('director', 'Нолан'), ...actors] });
+		expect(entity.credits).toHaveLength(13);
+		expect(creditTotals(entity)).toEqual({ actor: 20 });
+		const cast = creditGroups(entity.credits, creditTotals(entity)).find((g) => g.role === 'actor');
+		expect([cast?.credits.length, cast?.total]).toEqual([12, 20]);
 	});
 });
 

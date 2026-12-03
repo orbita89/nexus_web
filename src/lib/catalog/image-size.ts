@@ -1,0 +1,80 @@
+/**
+ * Картинки — внешние ссылки (TMDB, Wikimedia, YouTube). Сами по себе они часто огромные (постер
+ * w780, картина 1280 px — сотни КБ), а на экране — плитка в 150–400 px. У этих сервисов размер
+ * задаётся в адресе: подставляем нужный, браузер по srcset выбирает под экран и плотность.
+ * Незнакомый адрес возвращаем как есть.
+ */
+
+/** Размеры, которые отдаёт TMDB (одни и те же для постеров, кадров и фото). */
+const TMDB = [92, 185, 342, 500, 780, 1280];
+/** Стандартные размеры превью Wikimedia (другие она не кеширует и может не отдать). */
+const WIKI = [250, 330, 500, 960, 1280];
+/** Превью YouTube: mq — 320, hq — 480, sd — 640, maxres — 1280. */
+const YT: [number, string][] = [
+	[320, 'mqdefault'],
+	[480, 'hqdefault'],
+	[640, 'sddefault'],
+	[1280, 'maxresdefault']
+];
+
+const TMDB_RE = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|h\d+|original)\//;
+const WIKI_RE = /^(https:\/\/(?:upload|thumb)\.wikimedia\.org\/.+\/thumb\/.+\/)(\d+)px-([^/]+)$/;
+/** Оригинал Commons (без thumb) — превращаем в адрес превью. */
+const WIKI_ORIG_RE =
+	/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/)([0-9a-f]\/[0-9a-f]{2}\/)([^/]+\.(?:jpe?g|png|webp))$/i;
+const YT_RE = /^(https:\/\/i\.ytimg\.com\/vi(?:_webp)?\/[\w-]+\/)(\w+)(\.\w+)$/;
+
+/** Адрес той же картинки шириной не меньше width (если сервис такое умеет), иначе — исходный. */
+export function imageAt(url: string, width: number): string {
+	if (TMDB_RE.test(url)) {
+		const w = TMDB.find((s) => s >= width) ?? 1280;
+		return url.replace(TMDB_RE, `$1w${w}/`);
+	}
+	const wiki = WIKI_RE.exec(url);
+	if (wiki) {
+		const max = Number(wiki[2]);
+		const w = Math.min(WIKI.find((s) => s >= width) ?? max, max);
+		return `${wiki[1]}${w}px-${wiki[3]}`;
+	}
+	const orig = WIKI_ORIG_RE.exec(url);
+	if (orig) {
+		const w = WIKI.find((s) => s >= width) ?? 1280;
+		return `${orig[1]}thumb/${orig[2]}${orig[3]}/${w}px-${orig[3]}`;
+	}
+	const yt = YT_RE.exec(url);
+	if (yt) {
+		const name = (YT.find(([s]) => s >= width) ?? YT[YT.length - 1])[1];
+		return `${yt[1]}${name}${yt[3]}`;
+	}
+	return url;
+}
+
+/** Умеем ли менять размер этой картинки. */
+export const resizable = (url: string) =>
+	TMDB_RE.test(url) || WIKI_RE.test(url) || WIKI_ORIG_RE.test(url) || YT_RE.test(url);
+
+/**
+ * src и srcset для картинки шириной около width CSS-пикселей: 1x и 2x (телефоны). sizes — сколько
+ * она занимает на экране, если ширина зависит от экрана (баннер, плитка сетки).
+ */
+export function responsive(
+	url: string | null | undefined,
+	width: number
+): { src: string | undefined; srcset: string | undefined } {
+	if (!url) return { src: undefined, srcset: undefined };
+	if (!resizable(url)) return { src: url, srcset: undefined };
+	const one = imageAt(url, width);
+	const two = imageAt(url, width * 2);
+	return { src: one, srcset: one === two ? undefined : `${one} 1x, ${two} 2x` };
+}
+
+/** srcset с шириной (w) для картинок, ширина которых зависит от экрана; к нему — атрибут sizes. */
+export function widthSet(url: string | null | undefined, widths: number[]): string | undefined {
+	if (!url || !resizable(url)) return undefined;
+	const seen = new Set<string>();
+	return widths
+		.map((w) => [imageAt(url, w), w] as const)
+		.filter(([u]) => !seen.has(u) && !!seen.add(u))
+		.map(([u, w]) => `${u} ${w}w`)
+		.join(', ');
+}

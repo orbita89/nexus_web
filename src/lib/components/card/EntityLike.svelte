@@ -35,7 +35,7 @@
 	const label = $derived(liked ? 'Убрать отметку «нравится»' : 'Нравится');
 
 	async function toggle() {
-		if (busy) return;
+		if (busy || session.status === 'loading') return;
 		const next = !liked;
 		const before = { delta, liked };
 		me.patchEntity(slug, { liked: next });
@@ -75,7 +75,9 @@
 	>
 {/snippet}
 
-<span class="inline-flex items-center gap-1.5">
+<!-- Число — значком на кнопке, как у чата: оно приходит после загрузки, и отдельной подписью
+     рядом раздвигало бы ряд кнопок. -->
+<span class="indicator">
 	{#if session.status === 'guest'}
 		<a
 			href={loginUrl(page.url)}
@@ -90,13 +92,16 @@
 				'transition active:scale-90',
 				liked && 'border-error/50 bg-error/15 text-error hover:border-error/70 hover:bg-error/25'
 			]}
-			disabled={busy || session.status === 'loading'}
+			disabled={busy}
 			aria-pressed={liked}
 			aria-label={label}
 			title={label}
 			onclick={toggle}>{@render heart(liked)}</button
 		>
 	{/if}
-	{#if likes}<span class="text-xs text-base-content/60 tabular-nums">{likes}</span>{/if}
+	{#if likes}<span
+			class="indicator-item badge border-base-300 bg-base-200 px-1.5 badge-xs text-base-content/70 tabular-nums"
+			>{likes}</span
+		>{/if}
 </span>
 {#if error}<p role="alert" class="mt-2 text-sm text-error">{error}</p>{/if}

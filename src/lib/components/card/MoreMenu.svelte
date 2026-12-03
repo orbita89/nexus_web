@@ -9,6 +9,12 @@
 
 	let open = $state(false);
 	let box = $state<HTMLDetailsElement>();
+	// Пункты меню (их код грузится отдельно — см. EntityPage) рисуем с первого открытия: до него
+	// они не нужны, а так их код не входит в первую загрузку карточки.
+	let opened = $state(false);
+	$effect(() => {
+		if (open) opened = true;
+	});
 </script>
 
 <svelte:window
@@ -33,6 +39,6 @@
 	<div
 		class="dropdown-content z-30 mt-2 w-60 rounded-box border border-base-300 bg-base-200 p-2 shadow-xl"
 	>
-		{@render children()}
+		{#if opened}{@render children()}{/if}
 	</div>
 </details>

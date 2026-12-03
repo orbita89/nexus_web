@@ -11,15 +11,20 @@
 </script>
 
 {#if rows.length}
-	<section aria-label={aboutTitle(entity.kind)} class="relative z-0 mt-0 min-w-0 md:mt-8 md:max-w-2xl">
+	<section
+		aria-label={aboutTitle(entity.kind)}
+		class="relative z-0 mt-0 min-w-0 md:mt-8 md:max-w-2xl"
+	>
 		<dl
 			class="grid w-full max-w-full grid-cols-2 gap-x-4 gap-y-2.5 overflow-hidden rounded-box bg-base-200 p-2.5 ring-1 ring-base-content/5 md:w-fit md:grid-cols-1 md:gap-y-2 md:p-7"
 		>
 			{#each rows as row (row.label)}
 				<div class="grid min-w-0 grid-cols-1 gap-0.5 md:grid-cols-[auto_1fr] md:gap-x-6">
-					<dt class="text-left text-[11px] leading-tight text-base-content/50 md:text-sm">{row.label}</dt>
+					<dt class="text-left text-[11px] leading-tight text-base-content/70 md:text-sm">
+						{row.label}
+					</dt>
 					<dd
-						class="min-w-0 truncate text-xs leading-snug md:overflow-visible md:whitespace-normal md:text-clip md:text-sm"
+						class="min-w-0 truncate text-xs leading-snug md:overflow-visible md:text-sm md:text-clip md:whitespace-normal"
 					>
 						{#if row.links}
 							{#each row.links as link, i (link.href)}{i ? ', ' : ''}<a

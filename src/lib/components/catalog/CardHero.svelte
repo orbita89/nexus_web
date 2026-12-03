@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageAt } from '#lib/catalog/image-size.ts';
 	import { onMount, type Snippet } from 'svelte';
 	import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 	import { TrailerPlayer } from '#lib/catalog/trailer-player.svelte.ts';
@@ -90,7 +91,28 @@
 
 	onMount(() => {
 		if (!bgSources.length) return;
-		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) startTrailer();
+		// Сам трейлер стартует, только когда это не мешает: не на телефоне (сенсор — экономим трафик
+		// и батарею), без «меньше движения» и «экономии трафика», не на медленной сети. Иначе —
+		// обложка и кнопка «Трейлер». Плеер (~1 МБ скриптов YouTube) грузим, когда браузер
+		// освободился после загрузки страницы, а не в первые секунды.
+		const net = (
+			navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+		).connection;
+		const autoplay =
+			!matchMedia('(prefers-reduced-motion: reduce)').matches &&
+			!matchMedia('(pointer: coarse)').matches &&
+			!net?.saveData &&
+			!/(^|-)2g$|^3g$/.test(net?.effectiveType ?? '');
+		let idle: number | undefined;
+		if (autoplay) {
+			const later = () =>
+				(idle =
+					'requestIdleCallback' in window
+						? requestIdleCallback(startTrailer, { timeout: 3000 })
+						: (setTimeout(startTrailer, 1500) as unknown as number));
+			if (document.readyState === 'complete') later();
+			else addEventListener('load', later, { once: true });
+		}
 		// Как у стримингов: играет, пока виден хоть край шапки; ушла с экрана целиком — пауза (не
 		// тратим трафик и батарею), вернулась — продолжаем. Пауза за кадром не гасит видео: значок
 		// паузы всё равно не виден; гасим только на продолжение, пока он не погас.
@@ -103,6 +125,10 @@
 		const onFullscreen = () => (fullscreen = document.fullscreenElement === root);
 		document.addEventListener('fullscreenchange', onFullscreen);
 		return () => {
+			if (idle !== undefined) {
+				if ('cancelIdleCallback' in window) cancelIdleCallback(idle);
+				else clearTimeout(idle);
+			}
 			player.stop();
 			unsubscribe();
 			observer.disconnect();
@@ -238,8 +264,9 @@
 			]}
 		>
 			{#if coverUrl}
+				<!-- Размыто в 3xl — хватает крошечной версии (TMDB w185, ~10 КБ вместо сотен). -->
 				<img
-					src={coverUrl}
+					src={imageAt(coverUrl, 185)}
 					alt=""
 					class="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-3xl"
 				/>
@@ -379,8 +406,11 @@
 				{/each}
 			</div>
 		{:else if bgSources.length && !player.failed}
-			<!-- Сам не пошёл (меньше движения, автозапуск заблокирован) — запустить вручную. -->
-			<div class="absolute right-4 bottom-4 z-20 md:right-8 md:bottom-10">
+			<!-- Сам не пошёл (телефон, меньше движения, автозапуск заблокирован) — запустить вручную.
+			     На телефоне — посреди кадра, как у видео: внизу кадра название и кнопки карточки. -->
+			<div
+				class="absolute top-[38%] left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 md:top-auto md:right-8 md:bottom-10 md:left-auto md:translate-x-0 md:translate-y-0"
+			>
 				<button
 					class="btn gap-2 rounded-full border-base-content/10 bg-base-100/50 backdrop-blur hover:bg-base-100/80"
 					aria-label="Смотреть трейлер: {title}"

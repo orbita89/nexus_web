@@ -11,4 +11,5 @@
 	seasons={data.seasons}
 	authorWorks={data.authorWorks}
 	similar={data.similar}
+	parts={data.parts}
 />

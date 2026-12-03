@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
 	import type { Banner } from '#lib/catalog/banners.ts';
 	import { isExternal } from '#lib/catalog/bannerHtml.ts';
 	import { DEFAULT_THEME, FEATURED_THEMES } from '#lib/catalog/themes.ts';
@@ -207,7 +208,10 @@
 							>
 								{#if banner.image_url}
 									<img
-										src={banner.image_url}
+										src={imageAt(banner.image_url, 780)}
+										srcset={widthSet(banner.image_url, [500, 780, 1280])}
+										sizes="(min-width: 40rem) min(72vw, 1100px), 92vw"
+										fetchpriority={active ? 'high' : 'low'}
 										alt=""
 										class="absolute inset-0 h-full w-full object-cover"
 										loading={active ? 'eager' : 'lazy'}
@@ -245,7 +249,10 @@
 							{#snippet body()}
 								{#if banner.image_url}
 									<img
-										src={banner.image_url}
+										src={imageAt(banner.image_url, 780)}
+										srcset={widthSet(banner.image_url, [500, 780, 1280])}
+										sizes="(min-width: 40rem) min(72vw, 1100px), 92vw"
+										fetchpriority={active ? 'high' : 'low'}
 										alt={banner.title}
 										class="absolute inset-0 h-full w-full object-cover"
 										loading={active ? 'eager' : 'lazy'}

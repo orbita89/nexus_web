@@ -2,7 +2,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import Navbar from '#lib/components/Navbar.svelte';
-	import ChatPanel from '#lib/components/chat/ChatPanel.svelte';
+	import type { Component } from 'svelte';
 	import { chat } from '#lib/chat/chat.svelte.ts';
 	import { syncRealtimeAuth } from '#lib/realtime/realtime.svelte.ts';
 	import { session } from '#lib/auth/session.svelte.ts';
@@ -24,6 +24,20 @@
 		if (session.status === 'loading') return;
 		me.sync(session.status === 'authed' ? (session.user?.username ?? null) : null);
 	});
+	// Панель чата (~70 КБ кода) — не в первую загрузку: подгружаем, когда страница загрузилась и
+	// браузер свободен. Место под неё справа зарезервировано отступом, вёрстка не прыгает.
+	let ChatPanel = $state<Component>();
+	onMount(() => {
+		const load = () =>
+			void import('#lib/components/chat/ChatPanel.svelte').then((m) => (ChatPanel = m.default));
+		const later = () =>
+			'requestIdleCallback' in window
+				? requestIdleCallback(load, { timeout: 2000 })
+				: setTimeout(load, 500);
+		if (document.readyState === 'complete') later();
+		else addEventListener('load', later, { once: true });
+	});
+
 	onMount(() => {
 		const onVisible = () => document.visibilityState === 'visible' && void me.refresh();
 		document.addEventListener('visibilitychange', onVisible);
@@ -81,7 +95,7 @@
 		class="embers pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(34%_26%_at_88%_34%,rgba(200,38,48,0.1),transparent_70%),radial-gradient(28%_22%_at_16%_58%,rgba(186,32,46,0.07),transparent_70%)]"
 		aria-hidden="true"
 	></div>
-	<main class="mx-auto w-full max-w-[150rem] flex-1 px-4 lg:px-8 2xl:px-12 py-6">
+	<main class="mx-auto w-full max-w-[150rem] flex-1 px-4 py-6 lg:px-8 2xl:px-12">
 		<!-- Баннеры по пути страницы (+layout.server.ts); в админке не показываем. -->
 		{#if !isAdmin && !reading}
 			<BannerCarousel banners={data.banners} />
@@ -92,7 +106,7 @@
 		<!-- Футер — последний экран страницы, а не строка ссылок: три колонки по смыслу
 		     (каталог, сообщество, о проекте) и копирайт отдельной строкой. -->
 		<footer class="mt-10 border-t border-base-300 bg-base-200/40">
-			<div class="mx-auto w-full max-w-[150rem] px-4 lg:px-8 2xl:px-12 py-10">
+			<div class="mx-auto w-full max-w-[150rem] px-4 py-10 lg:px-8 2xl:px-12">
 				<div class="flex flex-col gap-8 sm:flex-row sm:justify-between">
 					<div class="max-w-xs">
 						<a
@@ -100,14 +114,14 @@
 							class="font-black tracking-widest text-base-content uppercase hover:text-primary"
 							>Кассандра</a
 						>
-						<p class="mt-2 text-sm text-base-content/50">
+						<p class="mt-2 text-sm text-base-content/70">
 							Фильмы, сериалы, книги, игры и картины: оценки, рецензии и обсуждения — от книги до её
 							экранизации.
 						</p>
 					</div>
 					<div class="flex flex-wrap gap-x-12 gap-y-8 text-sm">
 						<nav aria-label="Каталог">
-							<h2 class="mb-2 text-xs font-semibold tracking-widest text-base-content/40 uppercase">
+							<h2 class="mb-2 text-xs font-semibold tracking-widest text-base-content/70 uppercase">
 								Каталог
 							</h2>
 							<ul class="flex flex-col gap-1 text-base-content/60">
@@ -119,7 +133,7 @@
 							</ul>
 						</nav>
 						<nav aria-label="Сообщество">
-							<h2 class="mb-2 text-xs font-semibold tracking-widest text-base-content/40 uppercase">
+							<h2 class="mb-2 text-xs font-semibold tracking-widest text-base-content/70 uppercase">
 								Сообщество
 							</h2>
 							<ul class="flex flex-col gap-1 text-base-content/60">
@@ -131,7 +145,7 @@
 							</ul>
 						</nav>
 						<nav aria-label="О проекте">
-							<h2 class="mb-2 text-xs font-semibold tracking-widest text-base-content/40 uppercase">
+							<h2 class="mb-2 text-xs font-semibold tracking-widest text-base-content/70 uppercase">
 								О проекте
 							</h2>
 							<ul class="flex flex-col gap-1 text-base-content/60">
@@ -147,7 +161,7 @@
 						</nav>
 					</div>
 				</div>
-				<p class="mt-8 border-t border-base-300 pt-4 text-xs text-base-content/40">
+				<p class="mt-8 border-t border-base-300 pt-4 text-xs text-base-content/60">
 					© {new Date().getFullYear()} Кассандра
 				</p>
 			</div>
@@ -155,7 +169,7 @@
 	{/if}
 	<!-- Уведомления об ответах (ReplyToasts) временно отключены: без постоянного WebSocket. -->
 </div>
-{#if !reading}<ChatPanel />{/if}
+{#if !reading && ChatPanel}<ChatPanel />{/if}
 
 <style>
 	/* Красный отсвет переливается: пятна чуть расходятся и меняют силу. Полный цикл — 36 с,
@@ -175,8 +189,10 @@
 		}
 	}
 
+	/* Начинает переливаться через 5 с: пока страница грузится и оживает, браузер не тратит кадры на
+	   фон (цикл 36 с — задержку никто не заметит, первые секунды отсвет просто стоит). */
 	.embers {
-		animation: embers 36s ease-in-out infinite;
+		animation: embers 36s ease-in-out 5s infinite;
 		will-change: opacity, transform;
 	}
 

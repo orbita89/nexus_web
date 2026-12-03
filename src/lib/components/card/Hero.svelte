@@ -11,9 +11,9 @@
 	import type { TrailerSource } from '#lib/catalog/trailer.ts';
 	import CardHero from '#lib/components/catalog/CardHero.svelte';
 	import AboutCompact from '#lib/components/card/AboutCompact.svelte';
-	import ArtNav from '#lib/components/card/ArtNav.svelte';
-	import ArtViewer from '#lib/components/catalog/ArtViewer.svelte';
+	import type { KindParts } from '#lib/components/card/kind-parts.ts';
 	import Poster from '#lib/components/catalog/Poster.svelte';
+	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
 	import TagChips from '#lib/components/catalog/TagChips.svelte';
 
 	// Первый экран карточки:
@@ -30,6 +30,7 @@
 		similar,
 		parent = null,
 		canvas = null,
+		parts = null,
 		openCrop = $bindable(null),
 		marks,
 		actions
@@ -42,6 +43,8 @@
 		parent?: { title: string; href: string } | null;
 		/** Холст картины: исходник для увеличения, если он есть, иначе обложка. */
 		canvas?: Canvas | null;
+		/** Просмотрщик и листание картины (kind-parts.ts) — только у картины и книги. */
+		parts?: KindParts | null;
 		/** Фрагмент из ленты деталей: холст откроется увеличенным на этом месте. */
 		openCrop?: ViewerFocus | null;
 		/** Под кнопками, на всю ширину: реакции. */
@@ -68,6 +71,21 @@
 	const hasFacts = $derived(entity.kind !== 'painting' && keyFactRows(entity).length > 0);
 </script>
 
+<svelte:head>
+	{#if entity.kind !== 'painting' && entity.cover_url}
+		<!-- Постер — главная картинка (LCP): просим браузер качать его сразу из <head>, не дожидаясь
+		     разметки. Те же src/srcset/sizes, что у Poster, — иначе скачается второй файл. -->
+		<link
+			rel="preload"
+			as="image"
+			href={imageAt(entity.cover_url, 342)}
+			imagesrcset={widthSet(entity.cover_url, [185, 342, 500])}
+			imagesizes="(min-width: 48rem) 16rem, 165px"
+			fetchpriority="high"
+		/>
+	{/if}
+</svelte:head>
+
 {#snippet head()}
 	{#if parent}
 		<a
@@ -93,7 +111,7 @@
 					<li>
 						{#if i}<span class="mr-2 text-base-content/30" aria-hidden="true">·</span>{/if}<a
 							href="/tags/{genre.slug}"
-							class="hover:text-primary">{genre.name}</a
+							class="inline-flex min-h-6 items-center hover:text-primary">{genre.name}</a
 						>
 					</li>
 				{/each}
@@ -131,14 +149,14 @@
 	<CardHero sources={trailers} title={entity.title} kind={entity.kind} coverUrl={entity.cover_url}>
 		{@render content()}
 	</CardHero>
-{:else if entity.kind === 'painting' && entity.cover_url}
+{:else if parts && entity.kind === 'painting' && entity.cover_url}
 	<!-- Картина — сама страница: холст во всю ширину и почти во всю высоту экрана, название и
 	     кнопки под ним. Щелчок открывает её во весь экран с увеличением — в исходном разрешении,
 	     если оно есть: по обложке выдачи второй шаг увеличения уже расплывается. -->
 	<section aria-label="Шапка: {entity.title}" class="mb-12">
 		<!-- Листание холстов: следующая картина того ряда, из которого сюда пришли. Стрелки — парой под холстом, не в его полях. -->
-		<ArtNav slug={entity.slug} {similar}>
-			<ArtViewer
+		<parts.ArtNav slug={entity.slug} {similar}>
+			<parts.ArtViewer
 				src={canvas?.src ?? entity.cover_url}
 				title={entity.title}
 				max={canvas?.width && canvas.width >= 2000 ? 16 : 6}
@@ -152,7 +170,7 @@
 					height={entity.cover_height ?? undefined}
 					class="mx-auto max-h-[72vh] w-auto max-w-full rounded-box shadow-xl ring-1 ring-base-content/5"
 				/>
-			</ArtViewer>
+			</parts.ArtViewer>
 			{#snippet tools()}
 				<button
 					type="button"
@@ -179,10 +197,12 @@
 				{#if size}
 					<!-- Размер холста — не украшение: «Ночной дозор» 363 × 437 см, и без этой строчки
 					     он на экране такой же, как миниатюра. На узком экране остаётся вместе с подписью; совсем узкий (<380px) — только значок. -->
-					<span class="pr-2 pl-1 text-xs whitespace-nowrap text-base-content/50 tabular-nums">{size}</span>
+					<span class="pr-2 pl-1 text-xs whitespace-nowrap text-base-content/50 tabular-nums"
+						>{size}</span
+					>
 				{/if}
 			{/snippet}
-		</ArtNav>
+		</parts.ArtNav>
 
 		<div class="mx-auto mt-6 max-w-2xl">{@render content()}</div>
 	</section>
@@ -209,6 +229,7 @@
 				width={entity.cover_width}
 				height={entity.cover_height}
 				alt="{entity.kind === 'painting' ? 'Картина' : 'Постер'}: {entity.title}"
+				sizes="(min-width: 48rem) 16rem, 165px"
 				eager
 			/>
 		</div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { KindParts } from '#lib/components/card/kind-parts.ts';
 	import { page } from '$app/state';
 	import { entityJsonLd } from '#lib/catalog/jsonld.ts';
 	import { canonicalUrl } from '#lib/catalog/seo.ts';
@@ -10,7 +11,6 @@
 	import { summary, yearOf } from '#lib/catalog/labels.ts';
 	import { trailerSources } from '#lib/catalog/trailer.ts';
 	import About from '#lib/components/card/About.svelte';
-	import ActivityFeed from '#lib/components/card/ActivityFeed.svelte';
 	import AverageRating from '#lib/components/card/AverageRating.svelte';
 	import EntityLike from '#lib/components/card/EntityLike.svelte';
 	import Hero from '#lib/components/card/Hero.svelte';
@@ -19,8 +19,6 @@
 	import MyNote from '#lib/components/card/MyNote.svelte';
 	import Production from '#lib/components/card/Production.svelte';
 	import RateButton from '#lib/components/card/RateButton.svelte';
-	import ReadButton from '#lib/components/card/ReadButton.svelte';
-	import BookMarks from '#lib/components/reader/BookMarks.svelte';
 	import AskAiButton from '#lib/components/tutor/AskAiButton.svelte';
 	import { bookFile } from '#lib/reader/access.ts';
 	import SectionNav from '#lib/components/card/SectionNav.svelte';
@@ -30,10 +28,7 @@
 	import StickyHeader from '#lib/components/card/StickyHeader.svelte';
 	import ClientSection from '#lib/components/catalog/ClientSection.svelte';
 	import Seo from '#lib/components/catalog/Seo.svelte';
-	import AddToCollection from '#lib/components/social/AddToCollection.svelte';
-	import CardCollections from '#lib/components/social/CardCollections.svelte';
 
-	import ShareMenu from '#lib/components/social/ShareMenu.svelte';
 	import WatchButton from '#lib/components/social/WatchButton.svelte';
 	import ChatActivity from '#lib/components/chat/ChatActivity.svelte';
 	import { useRealtime } from '#lib/realtime/realtime.svelte.ts';
@@ -42,9 +37,6 @@
 	import { MyReviewState } from '#lib/social/my-review.svelte.ts';
 	import { provideMyVotes } from '#lib/social/review-votes.svelte.ts';
 	import { Watch } from '#lib/social/watch.svelte.ts';
-	import Analysis from '#lib/components/card/Analysis.svelte';
-	import ArtistWorks from '#lib/components/card/ArtistWorks.svelte';
-	import FragmentStrip from '#lib/components/card/FragmentStrip.svelte';
 	import SeasonTabs from '#lib/components/card/SeasonTabs.svelte';
 	import EpisodeStrip from '#lib/components/card/EpisodeStrip.svelte';
 	import { analysisOf, canvasOf, type ViewerFocus } from '#lib/catalog/paintings.ts';
@@ -78,7 +70,9 @@
 		similar,
 		episodes = [],
 		/** Сериал открытого сезона: адреса таблеток и ссылка над названием. */
-		series = null
+		series = null,
+		/** Части картины и книги (kind-parts.ts): грузит +page.ts только для них; у фильма — null. */
+		parts = null
 	}: {
 		entity: SchemaEntityDetail;
 		seasons?: SchemaSeasonSummary[];
@@ -88,6 +82,7 @@
 		similar?: SchemaEntitySummary[];
 		episodes?: SchemaEpisode[];
 		series?: { slug: string; title: string } | null;
+		parts?: KindParts | null;
 	} = $props();
 
 	// Картина: исходник для увеличения, фрагменты полотна и разбор. Всё трое — только у картин, и
@@ -267,7 +262,7 @@
 	<!-- Свой слой поверх разделов ниже (панель «Оценить» выпадает на них), но под шапкой сайта
 	     (z-20): у CardHero transform, без z-index его перекрывали бы вкладки «О фильме». -->
 	<div bind:this={heroElement} class="relative z-15">
-		<Hero {entity} {trailers} {similar} parent={seriesParent} {canvas} bind:openCrop>
+		<Hero {entity} {trailers} {similar} parent={seriesParent} {canvas} {parts} bind:openCrop>
 			{#snippet marks()}
 				<!-- Реакции — отдельной строкой под кнопками, на всю ширину: их ставят в одно нажатие,
 				     и читают их все, включая гостей. -->
@@ -278,8 +273,8 @@
 				     редкое — в «⋯». Восемь равных кнопок не давали глазу зацепиться ни за одну. -->
 				<!-- «Оценить» — первой: это главное действие, остальное идёт за ним. -->
 				<RateButton {my} {released} releaseDate={entity.release_date} />
-				{#if entity.kind === 'book' && bookFile(entity.metadata).has}
-					<ReadButton slug={entity.slug} publicRead={bookFile(entity.metadata).publicRead} />
+				{#if parts && entity.kind === 'book' && bookFile(entity.metadata).has}
+					<parts.ReadButton slug={entity.slug} publicRead={bookFile(entity.metadata).publicRead} />
 				{/if}
 				<!-- Обсудить с ИИ — у любого вида; у книги свой путь (вопросы из читалки, прогресс). -->
 				<AskAiButton
@@ -289,7 +284,6 @@
 				/>
 				<!-- Вторичные кнопки — отдельным рядом: на телефоне под «Оценить», на md и шире — в общем ряду. -->
 				<div class="flex flex-wrap items-center gap-2 md:contents">
-					<AverageRating {average} total={rating.current?.data?.count ?? 0} />
 					<EntityLike slug={entity.slug} count={cardSummary?.likes_count} />
 					<!-- Отметка одна: «позже» и «просмотрено» взаимоисключающие. У картины её нет —
 				     холст не откладывают на вечер. -->
@@ -314,17 +308,21 @@
 						<WatchButton {watch} />
 					{/if}
 					<MoreMenu>
-						<AddToCollection
-							slug={entity.slug}
-							title={entity.title}
-							onchange={() => live.refresh()}
-							menu
-						/>
-						{#if !waiting}
-							<WatchButton {watch} menu />
-						{/if}
-						<ShareMenu url={page.url.href} title={entity.title} />
+						<!-- Код пунктов «⋯» — отдельным файлом, грузится при первом открытии меню. -->
+						{#await import('#lib/components/card/more-menu-items.ts') then { AddToCollection, ShareMenu }}
+							<AddToCollection
+								slug={entity.slug}
+								title={entity.title}
+								onchange={() => live.refresh()}
+								menu
+							/>
+							{#if !waiting}
+								<WatchButton {watch} menu />
+							{/if}
+							<ShareMenu url={page.url.href} title={entity.title} />
+						{/await}
 					</MoreMenu>
+					<AverageRating {average} total={rating.current?.data?.count ?? 0} />
 				</div>
 			{/snippet}
 		</Hero>
@@ -357,18 +355,20 @@
 
 	<!-- Свои закладки и выделения в книге — по API, только у вошедшего (страница статическая). -->
 	{#if entity.kind === 'book' && bookFile(entity.metadata).has}
-		<BookMarks slug={entity.slug} />
+		{#await import('#lib/components/reader/BookMarks.svelte') then { default: BookMarks }}
+			<BookMarks slug={entity.slug} />
+		{/await}
 	{/if}
 
 	<!-- Разбор — отдельным разделом под таблицей, во всю ширину: в боковой колонке он тянул её на
 	     два экрана ниже фактов, и слева зияла пустота. -->
-	{#if analysis}
-		<Analysis {analysis} />
+	{#if parts && analysis}
+		<parts.Analysis {analysis} />
 	{/if}
 
 	<!-- Детали полотна — сразу под «О картине»: нажатие открывает холст на этом месте. -->
-	{#if entity.fragments.length && canvas}
-		<FragmentStrip
+	{#if parts && entity.fragments.length && canvas}
+		<parts.FragmentStrip
 			fragments={entity.fragments}
 			{canvas}
 			onopen={(fragment) =>
@@ -389,12 +389,12 @@
 	<Related {entity} />
 	<!-- У картины вместо общих рекомендаций — работы того же художника: с холста уходят в
 	     соседний зал того же автора, а не к «похожей картине вообще». -->
-	{#if artist}
-		<ArtistWorks slug={entity.slug} {artist} works={authorWorks} />
+	{#if parts && artist}
+		<parts.ArtistWorks slug={entity.slug} {artist} works={authorWorks} />
 	{:else}
 		<!-- У книги «Ещё книги автора» — рядом с рекомендациями, а не вместо них. -->
-		{#if bookAuthor}
-			<ArtistWorks
+		{#if parts && bookAuthor}
+			<parts.ArtistWorks
 				slug={entity.slug}
 				artist={bookAuthor}
 				role="author"
@@ -408,16 +408,22 @@
 	<!-- Ленивая зона: в статический HTML входят только заголовки и заглушки. Блок монтируется,
 	     когда раздел подходит к экрану, и сам грузит данные из API. -->
 	<ClientSection id="activity" title="Рецензии и обсуждения" placeholder="h-80">
-		<ActivityFeed
-			slug={entity.slug}
-			{live}
-			{my}
-			{released}
-			threadsCount={cardSummary?.threads_count}
-		/>
+		<!-- Код блока тоже грузится только здесь (отдельный файл): в первую загрузку страницы он
+		     не входит — на телефоне это быстрее первая отрисовка. -->
+		{#await import('#lib/components/card/ActivityFeed.svelte') then { default: ActivityFeed }}
+			<ActivityFeed
+				slug={entity.slug}
+				{live}
+				{my}
+				{released}
+				threadsCount={cardSummary?.threads_count}
+			/>
+		{/await}
 	</ClientSection>
 
 	<ClientSection id="collections" title="В коллекциях" placeholder="h-40">
-		<CardCollections slug={entity.slug} {live} />
+		{#await import('#lib/components/social/CardCollections.svelte') then { default: CardCollections }}
+			<CardCollections slug={entity.slug} {live} />
+		{/await}
 	</ClientSection>
 {/key}

@@ -39,7 +39,7 @@
 </script>
 
 {#snippet heading(text: string)}
-	<h3 class="mb-2 text-xs font-semibold tracking-widest text-base-content/50 uppercase">{text}</h3>
+	<h3 class="mb-2 text-xs font-semibold tracking-widest text-base-content/70 uppercase">{text}</h3>
 {/snippet}
 
 {#snippet awardList(items: Production['awards'], label: string)}
@@ -48,7 +48,7 @@
 			<li class="flex items-start gap-2">
 				<span aria-hidden="true" class={{ 'opacity-40 grayscale': !award.won }}>🏆</span>
 				<span>
-					{award.title}{#if award.year}<span class="text-base-content/45">
+					{award.title}{#if award.year}<span class="text-base-content/70">
 							· {award.year}</span
 						>{/if}
 				</span>
@@ -66,10 +66,10 @@
 	<!-- Рейтинг IMDb — не наша оценка: подписан явно, чтобы не путали с оценкой в шапке. -->
 	{#if imdb}
 		<div class="flex items-baseline gap-2">
-			<span class="text-xs font-semibold tracking-widest text-base-content/50 uppercase">IMDb</span>
+			<span class="text-xs font-semibold tracking-widest text-base-content/70 uppercase">IMDb</span>
 			<span class="text-lg font-bold tabular-nums">{imdb.toFixed(1).replace('.', ',')}</span>
 			{#if entity.imdb_votes}
-				<span class="text-xs text-base-content/45">{compact(entity.imdb_votes)} голосов</span>
+				<span class="text-xs text-base-content/70">{compact(entity.imdb_votes)} голосов</span>
 			{/if}
 		</div>
 	{/if}

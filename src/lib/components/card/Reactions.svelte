@@ -90,7 +90,12 @@
 	}}
 />
 
-<div class="flex max-w-full min-w-0 items-center gap-2 max-md:w-full md:flex-wrap" bind:this={box}>
+<!-- min-h-7 — место под строку держится сразу: счётчики и «☺+» приходят после загрузки, и без
+     него блок под шапкой (факты) съезжал вниз — сдвиг вёрстки (CLS). -->
+<div
+	class="flex min-h-7 max-w-full min-w-0 items-center gap-2 max-md:w-full md:flex-wrap"
+	bind:this={box}
+>
 	<div
 		class="flex min-w-0 flex-wrap gap-0.5 max-md:shrink max-md:[scrollbar-width:none] max-md:flex-nowrap max-md:overflow-x-auto md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden"
 		role="group"
@@ -112,7 +117,7 @@
 			</button>
 		{/each}
 		{#if rest}
-			<span class="self-center text-xs text-base-content/50">ещё {rest}</span>
+			<span class="self-center text-xs text-base-content/70">ещё {rest}</span>
 		{/if}
 	</div>
 
@@ -142,7 +147,7 @@
 			</button>
 			{#if open}
 				<div
-					class="absolute top-full left-0 z-30 md:right-0 md:left-auto mt-2 grid w-64 max-w-[calc(100vw-2rem)] grid-cols-6 gap-1 rounded-box border border-base-300 bg-base-200 p-2 shadow-xl"
+					class="absolute top-full left-0 z-30 mt-2 grid w-64 max-w-[calc(100vw-2rem)] grid-cols-6 gap-1 rounded-box border border-base-300 bg-base-200 p-2 shadow-xl md:right-0 md:left-auto"
 					role="group"
 					aria-label="Выбор реакции"
 				>

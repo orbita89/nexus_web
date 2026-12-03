@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
 	/** Кадров афиши на раздел: 3 фильма, 3 сериала, 3 книги… — без повторов. */
 	const SPOTS_PER_KIND = 3;
 	import ContinueStrip from '#lib/components/catalog/ContinueStrip.svelte';
@@ -222,7 +223,7 @@
 					<img
 						class="spot-bg"
 						class:on={i === active}
-						src={entity.cover_url}
+						src={entity.cover_url ? imageAt(entity.cover_url, 185) : undefined}
 						alt=""
 						aria-hidden="true"
 						loading={i === 0 ? 'eager' : 'lazy'}
@@ -294,13 +295,21 @@
 							{#if tile.kind !== 'painting' && tile.wall.length >= 3}
 								<span class="tile-wall" aria-hidden="true">
 									{#each [...tile.wall, ...tile.wall].slice(0, 6) as e, w (w)}
-										<img src={e.cover_url} alt="" loading="lazy" style="--w:{w}" />
+										<img
+											src={e.cover_url ? imageAt(e.cover_url, 185) : undefined}
+											alt=""
+											loading="lazy"
+											decoding="async"
+											style="--w:{w}"
+										/>
 									{/each}
 								</span>
 							{:else if tile.covers[0]}
 								<img
 									class="tile-img"
-									src={tile.covers[0].cover_url}
+									src={imageAt(tile.covers[0].cover_url ?? '', 500)}
+									srcset={widthSet(tile.covers[0].cover_url, [330, 500, 960])}
+									sizes="(min-width: 48rem) 33vw, 50vw"
 									alt=""
 									aria-hidden="true"
 									loading="lazy"
@@ -452,7 +461,12 @@
 						<a href="/people/{person.slug}" class="face">
 							<span class="face-photo">
 								{#if person.photo_url}
-									<img src={person.photo_url} alt="" loading="lazy" />
+									<img
+										src={imageAt(person.photo_url, 185)}
+										alt=""
+										loading="lazy"
+										decoding="async"
+									/>
 								{:else}
 									<PersonAvatar name={person.full_name} photoUrl={null} size="xl" />
 								{/if}

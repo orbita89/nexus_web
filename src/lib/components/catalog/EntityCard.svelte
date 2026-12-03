@@ -17,6 +17,7 @@
 </script>
 
 <script lang="ts">
+	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
 	import type { SchemaRatingBrief } from '#lib/api/generated/social.ts';
 	import { entityHref, kindByApi } from '#lib/catalog/kinds.ts';
 	import { rememberRow, type Row } from '#lib/catalog/row.ts';
@@ -87,7 +88,9 @@
 			<!-- Пропорции холста знает API (cover_width/cover_height) — место под него держится точно,
 			     и стена складывается с первого прохода. Размеров нет (старый импорт) — прежние 4:5. -->
 			<img
-				src={entity.cover_url}
+				src={entity.cover_url ? imageAt(entity.cover_url, 342) : undefined}
+				srcset={widthSet(entity.cover_url, [342, 500, 780])}
+				sizes="(min-width: 64rem) 20rem, 48vw"
 				alt=""
 				loading="lazy"
 				decoding="async"

@@ -6,6 +6,16 @@
 	}: { name: string; photoUrl?: string | null; size?: 'sm' | 'md' | 'xl' | 'lg' } = $props();
 
 	let failed = $state(false);
+	// TMDB отдаёт фото в нескольких размерах: для кружка в 40–96 px не тянем h632 (~50 КБ), а w185
+	// (~8 КБ, хватает и для экранов 2x). Большой портрет (lg) — как есть.
+	const src = $derived(
+		photoUrl && size !== 'lg'
+			? photoUrl.replace(
+					/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:h632|original|w\d{3,4})\//,
+					size === 'sm' ? '$1w92/' : '$1w185/'
+				)
+			: photoUrl
+	);
 	const initials = $derived(
 		name
 			.split(/\s+/)
@@ -33,7 +43,7 @@
 	>
 		{#if photoUrl && !failed}
 			<img
-				src={photoUrl}
+				{src}
 				alt=""
 				loading="lazy"
 				onerror={() => (failed = true)}

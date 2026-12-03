@@ -46,8 +46,8 @@
 											>{item.entity.title}</a
 										>
 									{/if}
-									{#if item.role}<span class="text-xs text-base-content/45">{item.role}</span>{/if}
-									{#if !item.won}<span class="text-xs text-base-content/40">номинация</span>{/if}
+									{#if item.role}<span class="text-xs text-base-content/70">{item.role}</span>{/if}
+									{#if !item.won}<span class="text-xs text-base-content/70">номинация</span>{/if}
 								</li>
 							{/each}
 						{/each}

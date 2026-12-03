@@ -52,7 +52,7 @@
 				<span
 					class={[
 						'text-xs font-medium',
-						current ? 'text-primary-content/75' : 'text-base-content/50'
+						current ? 'text-primary-content/90' : 'text-base-content/70'
 					]}
 				>
 					{#if season.rating.value}★ {season.rating.value.toLocaleString('ru-RU')}{/if}

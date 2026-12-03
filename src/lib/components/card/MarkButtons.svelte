@@ -59,8 +59,24 @@
 {/snippet}
 
 {#if session.status === 'guest'}
-	<a href={loginUrl(page.url)} class={HERO_GLASS} aria-label={labels.later} title={labels.later}>
+	<!-- Та же ширина, что у кнопки вошедшего (со стрелкой ▾): пока сессия проверяется, рисуется
+	     кнопка вошедшего, и без стрелки у гостя ряд кнопок дёргался бы. -->
+	<a
+		href={loginUrl(page.url)}
+		class={[HERO_GLASS, 'gap-1.5']}
+		aria-label={labels.later}
+		title={labels.later}
+	>
 		{@render icon('later', false)}
+		<svg
+			class="size-3.5 opacity-60"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2.5"
+			stroke-linecap="round"
+			aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+		>
 	</a>
 {:else}
 	<details class="dropdown" bind:this={box} bind:open>

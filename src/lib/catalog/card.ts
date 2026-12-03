@@ -35,7 +35,7 @@ export interface FactRow {
 }
 
 /** Актёры (и озвучка — у игр и мультфильмов это и есть «роли»). */
-const CAST_ROLES = ['actor', 'voice_actor'];
+export const CAST_ROLES = ['actor', 'voice_actor'];
 
 /**
  * У фильма на карточке съёмочная группа сокращена до режиссёра: сценаристов, композиторов,
@@ -80,17 +80,23 @@ export interface CreditGroup {
 	credits: SchemaEntityCredit[];
 	/** Сколько показать сразу; остальные — по «Показать всех». */
 	shown: number;
+	/** Всего в группе. Больше credits.length — в статике только первые (trimCast), остальных
+	 *  «Показать всех» догружает из API. */
+	total: number;
 }
 
 /** Сразу видно: актёров — 12, остальных ролей — 6. */
-const SHOWN = { cast: 12, crew: 6 };
+export const SHOWN = { cast: 12, crew: 6 };
 
 /**
  * Титры по группам в порядке ROLE_GROUPS, неизвестные роли — после, в порядке появления.
  * Внутри — как прислал бэкенд (по position). Человек в нескольких ролях — в каждой группе, но в
  * одной группе один раз. Нет титров — [].
  */
-export function creditGroups(credits: SchemaEntityCredit[]): CreditGroup[] {
+export function creditGroups(
+	credits: SchemaEntityCredit[],
+	totals: Record<string, number> = {}
+): CreditGroup[] {
 	const byRole = new Map<string, SchemaEntityCredit[]>();
 	for (const credit of credits) {
 		const list = byRole.get(credit.role) ?? [];
@@ -103,7 +109,8 @@ export function creditGroups(credits: SchemaEntityCredit[]): CreditGroup[] {
 			role,
 			title: roleGroupTitle(role),
 			credits: list,
-			shown: CAST_ROLES.includes(role) ? SHOWN.cast : SHOWN.crew
+			shown: CAST_ROLES.includes(role) ? SHOWN.cast : SHOWN.crew,
+			total: Math.max(totals[role] ?? 0, list.length)
 		}));
 }
 
@@ -314,3 +321,24 @@ export function isReleased(
 ): boolean {
 	return !releaseDate || releaseDate <= today;
 }
+
+/**
+ * Актёров в статику — только тех, кого видно сразу (SHOWN.cast на группу), и сколько их всего.
+ * У фильма их бывает 70+, и в HTML они шли дважды (разметка и данные для гидрации): до трети веса
+ * страницы ради списка, который раскрывают редко. Остальных «Показать всех» догружает из API.
+ */
+export function trimCast<T extends { credits: SchemaEntityCredit[] }>(
+	entity: T
+): T & { credit_totals: Record<string, number> } {
+	const totals: Record<string, number> = {};
+	const credits = entity.credits.filter((c) => {
+		if (!CAST_ROLES.includes(c.role)) return true;
+		totals[c.role] = (totals[c.role] ?? 0) + 1;
+		return totals[c.role] <= SHOWN.cast;
+	});
+	return { ...entity, credits, credit_totals: totals };
+}
+
+/** Сколько титров у роли всего (trimCast); нет отметки — сколько пришло. */
+export const creditTotals = (entity: object): Record<string, number> =>
+	(entity as { credit_totals?: Record<string, number> }).credit_totals ?? {};

@@ -95,7 +95,11 @@
 {:else if session.status === 'guest'}
 	<a href={loginUrl(page.url)} class={PRIMARY}>{@render star(false)} Оценить</a>
 {:else if session.status === 'loading' || !my.ready}
-	<span class="h-10 w-32 skeleton rounded-full" aria-hidden="true"></span>
+	<!-- Пока проверяется вход и грузится ваша оценка — та же оранжевая «Оценить», а не серая заглушка:
+	     главная кнопка видна готовой сразу, без мигания. Нажатие подождёт загрузки. -->
+	<span class={[PRIMARY, 'pointer-events-none']} aria-hidden="true"
+		>{@render star(false)} Оценить</span
+	>
 {:else}
 	<details bind:this={details} bind:open class="dropdown dropdown-bottom">
 		<!-- Всегда сплошная оранжевая — главная кнопка шапки; оценили — внутри ваша оценка. -->

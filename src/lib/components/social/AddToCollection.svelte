@@ -7,7 +7,6 @@
 	import { loginUrl } from '#lib/utils/redirect.ts';
 	import { HERO_GLASS } from '#lib/components/card/buttons.ts';
 	import Alert from '#lib/components/Alert.svelte';
-	import CollectionForm from './CollectionForm.svelte';
 
 	// «В коллекцию» на карточке: свои коллекции с отметками, где произведение уже есть, и быстрое
 	// создание новой. Отметки — одним запросом: ?contains={slug} даёт contains у каждой коллекции.
@@ -166,12 +165,15 @@
 
 			<div class="mt-4 border-t border-base-300 pt-4">
 				{#if creating}
-					<CollectionForm
-						compact
-						submitLabel="Создать и добавить"
-						onsubmit={create}
-						oncancel={() => (creating = false)}
-					/>
+					<!-- Форма — отдельным файлом, только когда понадобилась. -->
+					{#await import('./CollectionForm.svelte') then { default: CollectionForm }}
+						<CollectionForm
+							compact
+							submitLabel="Создать и добавить"
+							onsubmit={create}
+							oncancel={() => (creating = false)}
+						/>
+					{/await}
 				{:else}
 					<button class="btn btn-ghost btn-sm" onclick={() => (creating = true)}
 						>＋ Новая коллекция</button

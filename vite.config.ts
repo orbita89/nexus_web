@@ -24,6 +24,10 @@ export default defineConfig({
 			// Сжатые .br/.gz рядом с ассетами и пререндером — nginx отдаёт их сам (gzip_static,
 			// brotli_static). Карточки ISR пересжимает при перерисовке (server/isr.js).
 			adapter: adapter({ precompress: true }),
+			// Мелкие CSS страниц (до ~30 КБ) — прямо в HTML: на один блокирующий запрос меньше до первой
+			// отрисовки. Общий CSS (Tailwind + daisyUI, ~300 КБ / 31 КБ br) остаётся файлом — его
+			// кеширует браузер, а в каждой странице он утроил бы HTML.
+			inlineStyleThreshold: 30_000,
 			paths: {
 				// Публичный адрес сайта: при пререндере и ISR это url.origin, он попадает в og:url
 				// статических карточек. Пусто (dev, CI) — origin берётся из запроса.

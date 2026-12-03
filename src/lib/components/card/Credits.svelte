@@ -4,10 +4,43 @@
 	import type { CreditGroup } from '#lib/catalog/card.ts';
 	import { roleLabel } from '#lib/catalog/labels.ts';
 	import PersonAvatar from '#lib/components/catalog/PersonAvatar.svelte';
+	import { guestApi } from '#lib/auth/session.svelte.ts';
+	import { unwrap } from '#lib/api/errors.ts';
 
 	// Титры: вкладка «В РОЛЯХ» (актёры, по группам с «Показать всех») и вкладка «СОЗДАТЕЛИ» —
 	// все остальные участники проекта, один человек — одна карточка с его ролями через запятую.
-	let { groups }: { groups: CreditGroup[] } = $props();
+	let { groups, slug }: { groups: CreditGroup[]; slug: string } = $props();
+
+	// В статике у больших групп актёров только первые (trimCast в card.ts). «Показать всех» —
+	// догружаем полный список титров один раз и дальше показываем из него.
+	let full = $state<SchemaEntityCredit[] | null>(null);
+	let loadingAll = $state(false);
+	const creditsOf = (group: CreditGroup) =>
+		full && group.credits.length < group.total
+			? full.filter(
+					(c, i, all) =>
+						c.role === group.role &&
+						all.findIndex((x) => x.role === c.role && x.person.id === c.person.id) === i
+				)
+			: group.credits;
+
+	async function showAll(group: CreditGroup) {
+		if (group.credits.length < group.total && !full) {
+			loadingAll = true;
+			try {
+				const entity = await unwrap(
+					guestApi.catalog.GET('/api/v1/catalog/entities/{slug}', { params: { path: { slug } } })
+				);
+				full = entity.credits;
+			} catch {
+				// Не загрузилось — остаются те, что есть; кнопка остаётся, можно нажать ещё раз.
+				return;
+			} finally {
+				loadingAll = false;
+			}
+		}
+		open.add(group.role);
+	}
 
 	const CAST = ['actor', 'voice_actor'];
 	const castGroups = $derived(groups.filter((g) => CAST.includes(g.role)));
@@ -28,7 +61,7 @@
 		return [...byPerson.entries()].map(([key, v]) => ({ key, person: v.person, roles: v.roles }));
 	});
 
-	const castCount = $derived(castGroups.reduce((n, g) => n + g.credits.length, 0));
+	const castCount = $derived(castGroups.reduce((n, g) => n + g.total, 0));
 	const hasCast = $derived(castGroups.length > 0);
 	const hasCreators = $derived(creators.length > 0);
 	const hasTabs = $derived(hasCast && hasCreators);
@@ -48,7 +81,7 @@
 		<span class="min-w-0">
 			<span class="block truncate text-sm font-medium group-hover:text-primary">{name}</span>
 			{#if sub}
-				<span class="block truncate text-xs text-base-content/45">{sub}</span>
+				<span class="block truncate text-xs text-base-content/70">{sub}</span>
 			{/if}
 		</span>
 	</a>
@@ -73,11 +106,11 @@
 					'-mb-px border-b-2 pb-2 text-xs font-semibold tracking-widest uppercase transition-colors',
 					active === 'cast'
 						? 'border-primary text-base-content'
-						: 'border-transparent text-base-content/50 hover:text-base-content'
+						: 'border-transparent text-base-content/70 hover:text-base-content'
 				]}
 				onclick={() => (tab = 'cast')}
 			>
-				В ролях <span class="font-normal tracking-normal text-base-content/35">{castCount}</span>
+				В ролях <span class="font-normal tracking-normal text-base-content/70">{castCount}</span>
 			</button>
 			<button
 				type="button"
@@ -87,11 +120,13 @@
 					'-mb-px border-b-2 pb-2 text-xs font-semibold tracking-widest uppercase transition-colors',
 					active === 'creators'
 						? 'border-primary text-base-content'
-						: 'border-transparent text-base-content/50 hover:text-base-content'
+						: 'border-transparent text-base-content/70 hover:text-base-content'
 				]}
 				onclick={() => (tab = 'creators')}
 			>
-				Создатели <span class="font-normal tracking-normal text-base-content/35">{creators.length}</span>
+				Создатели <span class="font-normal tracking-normal text-base-content/70"
+					>{creators.length}</span
+				>
 			</button>
 		</div>
 	{/if}
@@ -105,13 +140,13 @@
 						class="mb-2 flex items-baseline gap-2 text-xs font-semibold tracking-widest text-base-content/50 uppercase"
 					>
 						{group.title}
-						{#if group.credits.length > 1}<span
-								class="font-normal tracking-normal text-base-content/35">{group.credits.length}</span
+						{#if group.total > 1}<span class="font-normal tracking-normal text-base-content/70"
+								>{group.total}</span
 							>{/if}
 					</h3>
 				{/if}
 				<ul class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3" aria-label={group.title}>
-					{#each all ? group.credits : group.credits.slice(0, group.shown) as credit (credit.id)}
+					{#each all ? creditsOf(group) : group.credits.slice(0, group.shown) as credit (credit.id)}
 						<li class="min-w-0">
 							{@render avatarLine(
 								credit.person.full_name,
@@ -122,14 +157,15 @@
 						</li>
 					{/each}
 				</ul>
-				{#if group.credits.length > group.shown}
+				{#if group.total > group.shown}
 					<button
 						type="button"
 						class="mt-1 cursor-pointer text-sm text-primary hover:underline"
 						aria-expanded={all}
-						onclick={() => (all ? open.delete(group.role) : open.add(group.role))}
+						disabled={loadingAll}
+						onclick={() => (all ? open.delete(group.role) : showAll(group))}
 					>
-						{all ? 'Свернуть' : `Показать всех (${group.credits.length})`}
+						{all ? 'Свернуть' : `Показать всех (${group.total})`}
 					</button>
 				{/if}
 			</div>
