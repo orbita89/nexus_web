@@ -141,9 +141,10 @@
 	>
 		<!-- Широкий экран — свой кадр той же картины 1536×800 (от рук до пояса, пропорции экрана):
 		     ложится во всю ширину почти без обрезки, поэтому при любой ширине видны руки и фигура и нет
-		     пустого тёмного поля. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
+		     пустого тёмного поля. На большом экране — не шире 150vh («отдалена»), справа
+		     уходит в темноту. Телефон — весь верх холста во всю ширину, чуть крупнее. -->
 		<picture
-			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:size-full sm:[mask-image:none]"
+			class="hero-art relative block aspect-[1536/1706] w-full [mask-image:linear-gradient(to_bottom,#000_65%,transparent_100%)] sm:aspect-auto sm:size-full sm:[mask-image:none] xl:w-[min(100%,150vh)] xl:[mask-image:linear-gradient(to_right,#000_70%,transparent_100%)]"
 		>
 			<source media="(min-width: 40rem)" type="image/avif" srcset="/cassandra-wide.avif" />
 			<source media="(min-width: 40rem)" type="image/webp" srcset="/cassandra-wide.webp" />
