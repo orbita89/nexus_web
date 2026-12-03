@@ -139,11 +139,10 @@
 	<div
 		class="hero-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[170%] overflow-hidden sm:h-[125%]"
 	>
-		<!-- Левый край картины растворяется в фоне (на широком экране она начинается не с края:
-		     резкая граница читалась как полоса). -->
-		<picture
-			class="hero-art block size-full sm:ml-auto sm:w-[86%] sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_40%)]"
-		>
+		<!-- На широком экране картина целиком по высоте шапки и прижата вправо: её не растягивает
+		     по ширине экрана, поэтому при любой ширине видны и руки, и фигура. Левый край
+		     растворяется в фоне, чтобы не было резкой границы. -->
+		<picture class="hero-art block size-full sm:flex sm:justify-end">
 			<source
 				type="image/avif"
 				srcset="/cassandra-820.avif 820w, /cassandra.avif 1536w"
@@ -159,7 +158,7 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:object-[50%_55%] xl:object-[50%_15%]"
+				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:w-auto sm:max-w-none sm:origin-top-right sm:[mask-image:linear-gradient(to_right,transparent_0%,#000_35%)]"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
@@ -188,15 +187,17 @@
 	>
 		<!-- Та же ширина, что у блоков ниже (.v2): на широком экране поиск не уезжает влево. -->
 		<div class="mx-auto max-w-[96rem]">
+			<!-- На телефоне заголовок и подзаголовок не показываем (картина и поиск важнее), но h1
+			     остаётся для поиска и чтения с экрана. -->
 			<h1
-				class="max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(12,10,7,0.6)] sm:text-5xl lg:text-6xl"
+				class="sr-only max-w-2xl text-4xl leading-[1.05] font-black tracking-[-0.02em] text-balance drop-shadow-[0_2px_12px_rgba(12,10,7,0.6)] sm:not-sr-only sm:text-5xl lg:text-6xl"
 			>
 				Всё, что смотрят, читают и проходят
 			</h1>
 			<!-- Одна строка: разделы каталога и так названы чипами под поиском, здесь — только то,
 		     чего в них нет: оценки, рецензии и связь книги с экранизацией. -->
 			<p
-				class="mt-4 max-w-lg text-base-content/70 drop-shadow-[0_1px_8px_rgba(12,10,7,0.8)] sm:text-lg"
+				class="mt-4 hidden max-w-lg text-base-content/70 drop-shadow-[0_1px_8px_rgba(12,10,7,0.8)] sm:block sm:text-lg"
 			>
 				Оценки, рецензии и обсуждения — от книги до её экранизации.
 			</p>
