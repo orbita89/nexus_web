@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageAt, resizable } from '#lib/catalog/image-size.ts';
 	import type { SchemaCrop } from '#lib/api/generated/catalog.ts';
 	import type { ViewerFocus } from '#lib/catalog/paintings.ts';
 
@@ -55,6 +56,21 @@
 	}
 
 	let canvasImage = $state<HTMLImageElement>();
+
+	/**
+	 * Что показываем: сначала превью 1920 px (~0,5 МБ, через наш шлюз) — окно открывается сразу;
+	 * исходник (у картин до 3840 px, ~3 МБ) — только когда приблизили: целиком на экране его
+	 * детали не видны, а ждать его при каждом «Во весь экран» долго.
+	 */
+	const preview = $derived(imageAt(src, 1920));
+	const full = $derived(resizable(src) ? imageAt(src, 100_000) : src);
+	let detailed = $state(false);
+	$effect(() => {
+		if (zoom > 1.5) detailed = true;
+	});
+	const shownSrc = $derived(detailed ? full : preview);
+	/** К фрагменту ведём один раз — при первой загрузке, не при подмене на исходник. */
+	let focused = false;
 
 	/**
 	 * Открыть холст на фрагменте: увеличение такое, чтобы кусок занял окно, и сдвиг такой, чтобы
@@ -139,6 +155,7 @@
 	onclose={() => {
 		open = false;
 		openTo = null;
+		focused = false;
 		reset();
 	}}
 >
@@ -183,10 +200,13 @@
 			{#if open}
 				<img
 					bind:this={canvasImage}
-					{src}
+					src={shownSrc}
 					alt={title}
 					draggable="false"
-					onload={() => openTo && focusOn(openTo.crop)}
+					onload={() => {
+						if (openTo && !focused) focusOn(openTo.crop);
+						focused = true;
+					}}
 					class="absolute inset-0 m-auto max-h-full max-w-full object-contain select-none"
 					style="translate: {x}px {y}px; scale: {zoom}; transition: {dragging
 						? 'none'
