@@ -5,7 +5,7 @@
 	import { kindsBySlugs } from '#lib/catalog/kinds.ts';
 	import { count } from '#lib/catalog/labels.ts';
 	import { ratingsOf, settle } from '#lib/catalog/load.ts';
-	import { tagList } from '#lib/catalog/tag-page.ts';
+	import { TAG_PAGE, tagChunk } from '#lib/catalog/tag-page.ts';
 	import { readText } from '#lib/catalog/url.ts';
 	import { liveQuery } from '#lib/social/card-live.svelte.ts';
 	import type { TagEntry } from '#lib/catalog/tags.ts';
@@ -20,6 +20,7 @@
 	import WatchButton from '#lib/components/social/WatchButton.svelte';
 	import { Watch } from '#lib/social/watch.svelte.ts';
 	import type { PageProps } from './$types';
+	import type { CardEntity } from '#lib/catalog/person-page.ts';
 
 	let { data }: PageProps = $props();
 
@@ -35,7 +36,7 @@
 		() => ({ slug: data.tag.slug, kinds: isDefault ? null : kinds }),
 		async (q) => ({
 			...q,
-			list: q.kinds ? await settle(tagList(guestApi, q.slug, q.kinds)) : null
+			list: q.kinds ? await settle(tagChunk(guestApi, q.slug, q.kinds)) : null
 		})
 	);
 	const answer = $derived(
@@ -44,11 +45,34 @@
 			: null
 	);
 	const loading = $derived(!isDefault && (!answer || key(answer.kinds!) !== key(kinds)));
-	const list = $derived(isDefault ? { data: data.list, error: null } : answer?.list);
+	type Page = { items: CardEntity[]; total: number };
+	const list = $derived<{ data: Page | null; error: string | null } | null | undefined>(
+		isDefault
+			? { data: data.list as Page, error: null }
+			: (answer?.list as { data: Page | null; error: string | null } | null | undefined)
+	);
 	/** Ровно один раздел — только тогда он попадает в заголовок и убирается из карточек. */
 	const kind = $derived(kinds.length === 1 ? kinds[0] : undefined);
+	// «Показать ещё»: следующие порции дописываются к первой (статика — только первая).
+	let extra = $state<CardEntity[]>([]);
+	let more = $state(false);
+	$effect(() => {
+		void key(kinds);
+		extra = [];
+	});
+	const items = $derived([...(list?.data?.items ?? []), ...extra]);
+	const total = $derived(list?.data?.total ?? 0);
+	async function showMore() {
+		more = true;
+		try {
+			const next = await tagChunk(guestApi, data.tag.slug, kinds, items.length, TAG_PAGE * 2);
+			extra = [...extra, ...next.items];
+		} finally {
+			more = false;
+		}
+	}
 	// Оценки — в строках выдачи поиска (nexus_rating), отдельного запроса нет.
-	const ratings = $derived(ratingsOf(list?.data?.items ?? []));
+	const ratings = $derived(ratingsOf(items));
 
 	const watch = new Watch(() => data.tag.slug, 'tags');
 	const heading = $derived(kind ? `${data.tag.name} · ${kind.title}` : data.tag.name);
@@ -103,10 +127,18 @@
 	<EntityGrid
 		row={{ filters: { tag: data.tag.slug }, kind: kind?.kind, sort: DEFAULT_SORT }}
 		wall={kind?.kind === 'painting'}
-		entities={list.data.items}
+		entities={items}
 		showKind={kinds.length !== 1}
 		{ratings}
 	/>
+	{#if items.length < total}
+		<div class="mt-8 flex justify-center">
+			<button type="button" class="btn btn-wide rounded-full" disabled={more} onclick={showMore}>
+				{#if more}<span class="loading loading-sm loading-spinner"></span>{/if}
+				Показать ещё
+			</button>
+		</div>
+	{/if}
 {:else}
 	<EmptyState title="Ничего не нашлось">
 		{#if kind}

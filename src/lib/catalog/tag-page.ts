@@ -8,9 +8,6 @@ import { DEFAULT_SORT } from '#lib/catalog/sort.ts';
 // Страница тега: список его работ одного или нескольких разделов. Нужна и серверу (статика —
 // вкладка по умолчанию), и браузеру (другая вкладка из ?kind=).
 
-/** Потолок на случай огромного тега: больше этого за раз не тянем. */
-const MAX_SHOWN = 1000;
-
 /** Вкладка по умолчанию: первый раздел, где у тега есть работы (сезоны — это сериалы). */
 export function defaultKinds(byKind: Partial<Record<string, number>>): KindInfo[] {
 	const first = KINDS.find(
@@ -19,15 +16,26 @@ export function defaultKinds(byKind: Partial<Record<string, number>>): KindInfo[
 	return first ? [first] : [];
 }
 
-/** Все работы тега в разделах kinds (до MAX_SHOWN): первая порция, затем остальное разом. */
-export async function tagList(api: Api, slug: string, kinds: readonly KindInfo[]) {
-	const kind = kinds.map((k) => k.kind);
-	const chunk = (offset: number) =>
-		listPage(api, { tag: slug }, { kind, sort: DEFAULT_SORT, limit: SEARCH_MAX_LIMIT, offset });
-	const first = await chunk(0);
-	const total = Math.min(first.total, MAX_SHOWN);
-	const offsets: number[] = [];
-	for (let o = first.items.length; o < total; o += SEARCH_MAX_LIMIT) offsets.push(o);
-	const rest = await Promise.all(offsets.map(chunk));
-	return { ...first, items: [...first.items, ...rest.flatMap((r) => r.items)] };
+/** Работ тега в статике и в одной догрузке: дальше — «Показать ещё». Раньше в HTML уходили все
+ *  работы тега (до 1000 плиток со всеми полями) — у «Драмы» это сотни килобайт. */
+export const TAG_PAGE = 48;
+
+/** Порция работ тега в разделах kinds: с offset, limit штук (не больше SEARCH_MAX_LIMIT). */
+export function tagChunk(
+	api: Api,
+	slug: string,
+	kinds: readonly KindInfo[],
+	offset = 0,
+	limit = TAG_PAGE
+) {
+	return listPage(
+		api,
+		{ tag: slug },
+		{
+			kind: kinds.map((k) => k.kind),
+			sort: DEFAULT_SORT,
+			limit: Math.min(limit, SEARCH_MAX_LIMIT),
+			offset
+		}
+	);
 }
