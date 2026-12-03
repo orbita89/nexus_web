@@ -197,12 +197,13 @@
 					href="/u/{comment.author.username}"
 					class="min-w-0 truncate font-semibold hover:text-primary">{displayName(comment.author)}</a
 				>
-				<span class="shrink-0 text-xs text-base-content/40"><TimeAgo iso={comment.created_at} /></span>
+				<span class="shrink-0 text-xs text-base-content/40"
+					><TimeAgo iso={comment.created_at} /></span
+				>
 			</p>
 			<p class="mt-0.5 leading-relaxed break-words whitespace-pre-line text-base-content/85">
-				{#if addressee}<span class="font-semibold text-base-content">{addressee}</span>{comment.body.slice(
-						addressee.length
-					)}{:else}{comment.body}{/if}
+				{#if addressee}<span class="font-semibold text-base-content">{addressee}</span
+					>{comment.body.slice(addressee.length)}{:else}{comment.body}{/if}
 			</p>
 			<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/45">
 				{#if session.status === 'authed'}
@@ -211,9 +212,8 @@
 					>
 				{/if}
 				{#if own}
-					<button
-						class="transition-colors hover:text-error"
-						onclick={() => removeOwn(comment.id)}>Удалить</button
+					<button class="transition-colors hover:text-error" onclick={() => removeOwn(comment.id)}
+						>Удалить</button
 					>
 				{:else if session.user?.role === 'admin'}
 					<ModerateButton
@@ -266,8 +266,7 @@
 						e.preventDefault();
 						e.currentTarget.form?.requestSubmit();
 					}
-				}}
-			></textarea>
+				}}></textarea>
 			<button
 				class="flex size-10 shrink-0 items-center justify-center rounded-full bg-base-content text-base-100 transition hover:bg-base-content/85 disabled:bg-base-content/10 disabled:text-base-content/30"
 				disabled={busy || !draft.trim()}
@@ -330,7 +329,7 @@
 			>
 		{/if}
 	{:else if loading || !near}
-		<div class="h-24 skeleton rounded-2xl" aria-label="Загрузка комментариев"></div>
+		<div class="h-24 skeleton rounded-2xl" role="status" aria-label="Загрузка комментариев"></div>
 	{:else if total === 0}
 		<p class="rounded-2xl bg-base-200/40 px-5 py-8 text-center text-sm text-base-content/45">
 			Комментариев пока нет — напишите первым.

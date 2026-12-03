@@ -7,12 +7,13 @@
 
 	let failed = $state(false);
 	// TMDB отдаёт фото в нескольких размерах: для кружка в 40–96 px не тянем h632 (~50 КБ), а w185
-	// (~8 КБ, хватает и для экранов 2x). Большой портрет (lg) — как есть.
+	// (~8 КБ, хватает и для экранов 2x). Большой портрет (lg, квадрат 160–192 px) — w342 (~20 КБ),
+	// а не h632: страниц людей очень много, каждый килобайт на них считается.
 	const src = $derived(
-		photoUrl && size !== 'lg'
+		photoUrl
 			? photoUrl.replace(
-					/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:h632|original|w\d{3,4})\//,
-					size === 'sm' ? '$1w92/' : '$1w185/'
+					/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:h632|original|w\d{2,4})\//,
+					size === 'sm' ? '$1w92/' : size === 'lg' ? '$1w342/' : '$1w185/'
 				)
 			: photoUrl
 	);
@@ -45,7 +46,8 @@
 			<img
 				{src}
 				alt=""
-				loading="lazy"
+				loading={size === 'lg' ? 'eager' : 'lazy'}
+				fetchpriority={size === 'lg' ? 'high' : undefined}
 				onerror={() => (failed = true)}
 				class={size === 'lg' ? 'size-full object-cover object-top' : undefined}
 			/>

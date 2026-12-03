@@ -27,6 +27,11 @@
 
 	/** Ряд вместе с показанными работами: карточка листает их без запроса соседей. */
 	const listed = $derived(withItems(row, entities));
+	// Ширина плитки сетки (колонки — как у <ul> ниже, за вычетом отступов страницы и промежутков):
+	// по ней браузер берёт постер нужного размера. Без этого — «половина экрана» на телефоне и
+	// w500 (~75 КБ) там, где хватает w342 (~40 КБ).
+	const tileSizes =
+		'(min-width: 2400px) 8vw, (min-width: 1900px) 9vw, (min-width: 96rem) 11vw, (min-width: 64rem) 14vw, (min-width: 48rem) calc((100vw - 6rem) / 4), (min-width: 40rem) calc((100vw - 4rem) / 3), calc((100vw - 3rem) / 2)';
 </script>
 
 {#snippet tile(entity: SchemaEntitySummary)}
@@ -37,6 +42,7 @@
 		row={listed}
 		caption={caption?.(entity)}
 		rating={ratings[entity.slug]}
+		sizes={wall ? undefined : tileSizes}
 	/>
 {/snippet}
 
@@ -44,7 +50,9 @@
 	<!-- Стена картин: колонки собираются сами, холсты не переезжают при догрузке. -->
 	<ArtWall items={entities} key={(entity) => entity.id} {tile} />
 {:else}
-	<ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8 min-[1900px]:grid-cols-10 min-[2400px]:grid-cols-12">
+	<ul
+		class="grid grid-cols-2 gap-x-4 gap-y-6 min-[1900px]:grid-cols-10 min-[2400px]:grid-cols-12 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8"
+	>
 		{#each entities as entity (entity.id)}
 			<li>{@render tile(entity)}</li>
 		{/each}

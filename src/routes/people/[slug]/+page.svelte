@@ -3,6 +3,7 @@
 	import { formatDate, summary, WORKS_SHOWN } from '#lib/catalog/labels.ts';
 	import Awards from '#lib/components/card/Awards.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
+	import ClientSection from '#lib/components/catalog/ClientSection.svelte';
 	import EntityGrid from '#lib/components/catalog/EntityGrid.svelte';
 	import PersonGallery from '#lib/components/catalog/PersonGallery.svelte';
 	import Seo from '#lib/components/catalog/Seo.svelte';
@@ -78,7 +79,7 @@
 		<p class="text-xs font-semibold tracking-widest text-primary uppercase">Человек</p>
 		<h1 class="mt-1 text-3xl font-black sm:text-5xl">{person.full_name}</h1>
 		{#if person.original_name && person.original_name !== person.full_name}
-			<p class="mt-1 text-lg text-base-content/50">{person.original_name}</p>
+			<p class="mt-1 text-lg text-base-content/70">{person.original_name}</p>
 		{/if}
 		{#if person.birth_date}
 			<p class="mt-2 text-sm text-base-content/50">
@@ -197,8 +198,10 @@
 	{/if}
 </section>
 
-<!-- Комментарии о человеке: публичный список грузится в браузере. -->
-<section class="mt-12" aria-labelledby="comments-title">
-	<h2 id="comments-title" class="mb-4 text-xl font-bold">Комментарии</h2>
-	<TargetComments kind="person" slug={person.slug} />
-</section>
+<!-- Комментарии о человеке: грузятся в браузере и только когда до них долистали (ClientSection) —
+     людей очень много, и запрос к API на каждое открытие страницы ни к чему. -->
+<div class="mt-12">
+	<ClientSection id="comments" title="Комментарии" placeholder="h-24">
+		<TargetComments kind="person" slug={person.slug} />
+	</ClientSection>
+</div>

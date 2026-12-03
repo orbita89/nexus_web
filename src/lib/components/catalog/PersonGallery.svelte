@@ -16,6 +16,9 @@
 
 	const urls = $derived(photos.length ? photos.map((p) => p.url) : photoUrl ? [photoUrl] : []);
 	let index = $state(0);
+	/** Окно просмотра открывали: до этого полноразмерное фото не качаем (скрытый <dialog> не
+	 *  мешает браузеру загрузить <img> внутри — это ~50 КБ на каждой странице человека). */
+	let opened = $state(false);
 	let dialog = $state<HTMLDialogElement>();
 	const current = $derived(urls[Math.min(index, urls.length - 1)]);
 
@@ -40,6 +43,7 @@
 			aria-label="Открыть фото{urls.length > 1 ? ` (всего ${urls.length})` : ''}"
 			onclick={() => {
 				index = 0;
+				opened = true;
 				dialog?.showModal();
 			}}
 		>
@@ -62,7 +66,7 @@
 	{onkeydown}
 	onclick={(e) => e.target === dialog && dialog?.close()}
 >
-	{#if current}
+	{#if current && opened}
 		<!-- Кнопки — по бокам от фото, а не поверх него: лицо ничем не закрыто. -->
 		<div class="flex flex-col items-center gap-2">
 			<div class="flex w-full justify-end">
