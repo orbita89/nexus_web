@@ -159,7 +159,7 @@
 				alt=""
 				aria-hidden="true"
 				fetchpriority="high"
-				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:object-[50%_55%]"
+				class="size-full scale-105 object-cover object-[46%_0%] brightness-[0.88] saturate-[0.78] sm:object-[50%_55%] xl:object-[50%_15%]"
 			/>
 		</picture>
 		<!-- Ночная гамма: тёплый полупрозрачный слой поверх картины. Не CSS-фильтр sepia — он на
