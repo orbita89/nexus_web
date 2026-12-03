@@ -1,6 +1,11 @@
 @import 'tailwindcss';
+/* Типы API — не разметка: слова вроде rating, steps, status в них Tailwind принимает за классы
+   и тащит в общий CSS лишние компоненты daisyUI. */
+@source not '../lib/api/generated';
 @plugin 'daisyui' {
 	themes: false;
+	/* Компоненты, которых нет в разметке (проверено поиском по class=…). Понадобится — убрать отсюда. */
+	exclude: rating, steps, swap, chat, mask, timeline, filter;
 }
 
 /* Тема «Тлеющие угли»: почти чёрный фон, угольные поверхности, янтарно-оранжевый акцент.
