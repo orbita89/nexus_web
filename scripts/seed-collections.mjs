@@ -632,7 +632,7 @@ const BANNERS = [
 	{
 		page: 'films',
 		title: 'Топ-100 фильмов',
-		subtitle: 'Лучшее кино всех времён по оценкам зрителей',
+		subtitle: 'Рейтинг IMDb',
 		link: '/films/top',
 		text: '«Крёстный отец», «Побег из Шоушенка», «Тёмный рыцарь» — сто фильмов с лучшим рейтингом IMDb.',
 		cover: { kind: ['movie'], work: 'Крёстный отец|1972' }
@@ -640,19 +640,19 @@ const BANNERS = [
 	{
 		page: 'films',
 		title: 'Ужасы, которые правда пугают',
-		subtitle: 'Подборка редакции',
+		subtitle: 'Выбор редакции',
 		link: '/collections/uzhasy-kotorye-pugayut'
 	},
 	{
 		page: 'films',
 		title: 'Научная фантастика',
-		subtitle: 'Космос, будущее и искусственный разум',
+		subtitle: 'Выбор редакции',
 		link: '/collections/nauchnaya-fantastika'
 	},
 	{
 		page: 'series',
 		title: 'Топ-100 сериалов',
-		subtitle: 'Сериалы, которые стоит посмотреть',
+		subtitle: 'Рейтинг IMDb',
 		link: '/series/top',
 		text: '«Во все тяжкие», «Игра престолов», «Шерлок» — сто сериалов с лучшим рейтингом IMDb.',
 		cover: { kind: ['series'], work: 'Во все тяжкие|2008' }
@@ -660,25 +660,25 @@ const BANNERS = [
 	{
 		page: 'series',
 		title: 'Криминальные сериалы',
-		subtitle: 'Детективы и мафия — подборка редакции',
+		subtitle: 'Выбор редакции',
 		link: '/collections/kriminalnye-serialy'
 	},
 	{
 		page: 'series',
 		title: 'Лучшее аниме',
-		subtitle: 'Миядзаки, Синкай и главные сериалы',
+		subtitle: 'Выбор редакции',
 		link: '/collections/luchshee-anime'
 	},
 	{
 		page: 'series',
 		title: 'Аниме в тренде',
-		subtitle: 'Что смотрят прямо сейчас',
+		subtitle: 'Выбор редакции',
 		link: '/collections/anime-v-trende'
 	},
 	{
 		page: 'books',
 		title: 'Топ-100 книг',
-		subtitle: 'Книги с лучшими оценками читателей',
+		subtitle: 'Рейтинг читателей',
 		link: '/books/top',
 		text: 'Сто книг с лучшими оценками читателей — от классики до современной прозы.',
 		cover: { kind: ['book'], work: 'Мастер и Маргарита' }
@@ -686,37 +686,37 @@ const BANNERS = [
 	{
 		page: 'books',
 		title: 'Фантастика и фэнтези',
-		subtitle: 'Книги о других мирах',
+		subtitle: 'Выбор редакции',
 		link: '/collections/fantastika-i-fentezi-knigi'
 	},
 	{
 		page: 'books',
 		title: 'Русская классика',
-		subtitle: 'Книги, которые стоит перечитать',
+		subtitle: 'Выбор редакции',
 		link: '/collections/russkaya-klassika'
 	},
 	{
 		page: 'games',
 		title: 'Игры, ставшие классикой',
-		subtitle: 'Подборка редакции',
+		subtitle: 'Выбор редакции',
 		link: '/collections/igry-stavshie-klassikoy'
 	},
 	{
 		page: 'games',
 		title: 'RPG на сотни часов',
-		subtitle: 'Ролевые игры с огромными мирами',
+		subtitle: 'Выбор редакции',
 		link: '/collections/rpg-na-sotni-chasov'
 	},
 	{
 		page: 'paintings',
 		title: 'Шедевры живописи',
-		subtitle: 'Картины, которые знает каждый',
+		subtitle: 'Выбор редакции',
 		link: '/collections/shedevry-zhivopisi'
 	},
 	{
 		page: 'paintings',
 		title: 'Импрессионизм',
-		subtitle: 'Моне, Ренуар, Дега',
+		subtitle: 'Выбор редакции',
 		link: '/collections/impressionizm'
 	}
 ];
@@ -828,7 +828,7 @@ for (const [i, p] of PRESETS.entries()) {
 				text: `${items
 					.slice(0, 4)
 					.map((e) => `«${e.title}»`)
-					.join(', ')} и ещё ${items.length - 4} — в подборке редакции.`
+					.join(', ')} и ещё ${items.length - 4}`
 			});
 		const note = missing
 			.map(

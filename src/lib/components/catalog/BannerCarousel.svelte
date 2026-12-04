@@ -115,6 +115,7 @@
 	// Вертикальная картинка (постер) в широком баннере: обрезка оставляет «одни головы», а светлый
 	// постер съедает текст. Такие рисуем постером целиком справа на размытом затемнённом фоне.
 	// Узнаём по размеру после загрузки — у баннера размеров картинки нет.
+	// Текст слайда: плашка-надзаголовок (subtitle) → крупный заголовок → описание → кнопка.
 	let tall = $state<Record<string, boolean>>({});
 	function measure(img: HTMLImageElement, id: string) {
 		const check = () => {
@@ -227,7 +228,7 @@
 										alt=""
 										class={[
 											'absolute inset-0 h-full w-full object-cover',
-											tall[banner.id] && 'scale-110 blur-2xl brightness-50 saturate-150'
+											tall[banner.id] && 'scale-125 blur-3xl brightness-[0.45] saturate-150'
 										]}
 										loading={active ? 'eager' : 'lazy'}
 										decoding="async"
@@ -237,7 +238,7 @@
 										<img
 											src={imageAt(banner.image_url, 500)}
 											alt=""
-											class="absolute top-0 right-0 h-full w-auto object-contain shadow-2xl max-sm:opacity-60 sm:right-8"
+											class="absolute top-1/2 right-4 aspect-2/3 h-[78%] -translate-y-1/2 rotate-2 rounded-xl object-cover shadow-[0_24px_60px_-12px_rgb(0_0_0/0.8)] ring-1 ring-white/20 max-sm:hidden sm:right-[7%]"
 											loading="lazy"
 											decoding="async"
 										/>
@@ -254,23 +255,34 @@
 								{/if}
 								<div
 									class={[
-										'relative flex h-full w-full flex-col justify-end px-5 pt-10 pb-5 sm:px-8 sm:pb-7',
+										'relative flex h-full w-full flex-col justify-end px-5 pt-10 pb-5 sm:px-10 sm:pb-9',
+										// Колонка текста не заходит на постер справа.
+										tall[banner.id] && 'sm:pr-[34%]',
 										// Тень — только под текстом: верх кадра чистый, раньше весь слайд тонул в чёрном.
 										banner.image_url &&
 											'bg-linear-to-t from-black/85 via-black/35 via-30% to-transparent to-60% text-white',
 										banner.image_url && '[text-shadow:0_1px_3px_rgb(0_0_0/0.6)]'
 									]}
 								>
+									{#if banner.subtitle}
+										<p
+											class="mb-2 w-fit rounded-md bg-white/15 px-2 py-0.5 text-[0.7rem] font-bold tracking-wider uppercase ring-1 ring-white/15 backdrop-blur-sm [text-shadow:none] sm:text-xs"
+										>
+											{banner.subtitle}
+										</p>
+									{/if}
 									{#if banner.title}
-										<h2 class="text-lg leading-tight font-bold sm:text-2xl">
+										<h2
+											class="text-2xl leading-[1.1] font-black tracking-tight text-balance sm:text-4xl"
+										>
 											{@render linked(banner.link_url, banner.title)}
 										</h2>
 									{/if}
-									{#if banner.subtitle}
-										<p class="mt-1 max-w-2xl text-sm opacity-80 sm:text-base">{banner.subtitle}</p>
-									{/if}
 									{#if banner.content_html}
-										<BannerHtml html={banner.content_html} class="mt-2 max-w-2xl" />
+										<BannerHtml
+											html={banner.content_html}
+											class="mt-2 line-clamp-2 max-w-xl text-sm opacity-85 sm:text-base"
+										/>
 									{/if}
 									<BannerButtons buttons={banner.buttons} />
 								</div>
