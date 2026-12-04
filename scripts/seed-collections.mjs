@@ -394,6 +394,11 @@ async function find(kinds, line) {
 	const hits = page.items.filter((e) => norm(e.title) === want || norm(e.original_title) === want);
 	const fits = year ? hits.filter((e) => !yearOf(e) || Math.abs(yearOf(e) - year) <= 1) : hits;
 	// Без года — самая популярная из одноимённых (поиск уже ранжирует).
+	if (!fits[0] && DRY)
+		hints.set(
+			line,
+			page.items.slice(0, 3).map((e) => `${e.title}${yearOf(e) ? ` (${yearOf(e)})` : ''}`)
+		);
 	return fits[0] ?? null;
 }
 
@@ -422,6 +427,8 @@ async function orphan(title) {
 }
 
 const token = DRY ? null : await login();
+/** DRY: строка списка → что поиск нашёл вместо точного совпадения (подсказка для правки). */
+const hints = new Map();
 /** slug подборки → обложка первой работы (для баннеров). */
 const covers = new Map();
 let done = 0;
@@ -436,8 +443,12 @@ for (const [i, p] of PRESETS.entries()) {
 			else if (!items.some((x) => x.slug === e.slug)) items.push(e);
 		}
 		const cover = items.find((e) => https(e.cover_url));
-		if (cover) covers.set(p.slug, https(cover.cover_url));
-		const note = missing.length ? `\n    не найдено: ${missing.join('; ')}` : '';
+		// Баннеру годится и http-обложка (бэкенд её принимает), «особой» — только https.
+		const any = cover ?? items.find((e) => e.cover_url);
+		if (any) covers.set(p.slug, https(any.cover_url) ?? any.cover_url);
+		const note = missing
+			.map((m) => `\n    не найдено: ${m}${hints.get(m)?.length ? ` → в каталоге: ${hints.get(m).join(' | ')}` : ' → в каталоге нет'}`)
+			.join('');
 		if (DRY) {
 			console.log(`? ${p.slug}: ${items.length}/${p.works.length}${note}`);
 			continue;
@@ -485,8 +496,9 @@ const banners = Array.isArray(existing) ? existing : (existing?.items ?? []);
 let bn = 0;
 for (const [i, b] of BANNERS.entries()) {
 	try {
-		const image = b.cover
-			? https((await find(b.cover.kind, b.cover.work))?.cover_url)
+		const own = b.cover && (await find(b.cover.kind, b.cover.work));
+		const image = own
+			? (https(own.cover_url) ?? own.cover_url)
 			: covers.get(b.link.split('/').pop());
 		if (!image) {
 			console.log(`- баннер ${b.page}: ${b.title} — нет картинки`);
