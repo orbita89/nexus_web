@@ -72,7 +72,17 @@
 		}, 250);
 	}
 
+	/** Закрыть подсказки и забыть запрос в полёте: его ответ не должен открыть их снова. */
+	function close() {
+		clearTimeout(timer);
+		request++;
+		open = false;
+	}
+
 	function onkeydown(e: KeyboardEvent) {
+		// Enter без выбранной подсказки — поиск формой: список закрываем, иначе он висит над
+		// найденным (фокус остаётся в поле), а запоздавший ответ подсказок открывал его заново.
+		if (e.key === 'Enter' && !(open && items[active])) return close();
 		if (!open) return;
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault();
@@ -81,8 +91,9 @@
 			else active = active - 1 < -1 ? items.length - 1 : active - 1;
 		} else if (e.key === 'Enter' && items[active]) {
 			e.preventDefault();
-			open = false;
-			goto(entityHref(items[active]));
+			const href = entityHref(items[active]);
+			close();
+			goto(href);
 		} else if (e.key === 'Escape') {
 			open = false;
 		}

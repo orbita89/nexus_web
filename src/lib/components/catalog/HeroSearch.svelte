@@ -131,6 +131,11 @@
 			active = -1;
 			return;
 		}
+		// Enter без выбора — поиск формой: подсказки не должны остаться висеть.
+		if (e.key === 'Enter' && active < 0) {
+			open = false;
+			return;
+		}
 		if (!open || !hits.length) return;
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault();
