@@ -107,12 +107,13 @@
 					{#if edition.top.length}
 						<!-- Победители главной категории: по ним год узнают быстрее, чем по номеру. -->
 						<span class="flex gap-2">
-							{#each edition.top.slice(0, 4) as entity (entity.id)}
+							{#each edition.top as entity (entity.slug)}
 								<span class="w-12 shrink-0">
 									<Poster
 										title={entity.title}
 										kind={entity.kind}
 										coverUrl={entity.cover_url}
+										thumb
 										small
 									/>
 								</span>

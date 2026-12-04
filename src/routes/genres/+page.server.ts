@@ -1,6 +1,6 @@
 import { publicApi } from '#lib/api/client.ts';
 import { orError } from '#lib/catalog/load.ts';
-import { listTags } from '#lib/catalog/tags.ts';
+import { directoryTag, listTags } from '#lib/catalog/tags.ts';
 import type { PageServerLoad } from './$types';
 
 // /genres — статика (как /awards): весь справочник одним списком, genres.html.br и __data.json.br на
@@ -10,5 +10,7 @@ import type { PageServerLoad } from './$types';
 export const prerender = 'auto';
 
 export const load: PageServerLoad = async ({ fetch, url }) => ({
-	tags: (await orError(listTags(publicApi(fetch, url)))).filter((t) => t.kind === 'genre')
+	tags: (await orError(listTags(publicApi(fetch, url))))
+		.filter((t) => t.kind === 'genre')
+		.map(directoryTag)
 });

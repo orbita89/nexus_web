@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
-	import { tagCount, tagCountShort, type TagEntry } from '#lib/catalog/tags.ts';
+	import { tagCount, tagCountShort, type DirectoryTag } from '#lib/catalog/tags.ts';
 
 	// Справочник жанров или тегов: сетка плиток с коротким счётчиком. Жанры и теги живут на
 	// разных страницах (/genres и /tags), а сетка у них одна.
@@ -9,7 +9,7 @@
 		kind,
 		label
 	}: {
-		tags: TagEntry[];
+		tags: DirectoryTag[];
 		/** Выбранный раздел: от него зависит счётчик. */
 		kind?: SchemaEntityKind;
 		label: string;

@@ -18,5 +18,20 @@ export const load: PageServerLoad = async ({ fetch, url, params }) => {
 		),
 		'Такой премии в каталоге нет.'
 	);
-	return { award };
+	// В статику — только то, что рисуют плитки годов: у победителей четыре постера (название,
+	// тип, обложка), без IMDb, оригинальных названий и статусов (~200 КБ данных у «Оскара»).
+	return {
+		award: {
+			...award,
+			editions: award.editions.map((e) => ({
+				...e,
+				top: e.top.slice(0, 4).map((t) => ({
+					slug: t.slug,
+					kind: t.kind,
+					title: t.title,
+					cover_url: t.cover_url ?? null
+				}))
+			}))
+		}
+	};
 };

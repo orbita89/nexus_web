@@ -19,6 +19,21 @@ export type TagEntry = SchemaTagWithCount & {
 	description?: string | null;
 };
 
+/** Тег справочника (/tags, /genres): без id и типа — в статике только то, что рисует плитка. */
+export type DirectoryTag = Pick<
+	TagEntry,
+	'slug' | 'name' | 'entities_count' | 'by_kind' | 'description'
+>;
+type Counted = Pick<TagEntry, 'entities_count' | 'by_kind'>;
+
+export const directoryTag = (t: TagEntry): DirectoryTag => ({
+	slug: t.slug,
+	name: t.name,
+	entities_count: t.entities_count,
+	...(t.by_kind && { by_kind: t.by_kind }),
+	...(t.description && { description: t.description })
+});
+
 /** Справочник тегов, при желании — только с работами выбранного типа (`?entity_kind=`). */
 export async function listTags(api: Api, kind?: SchemaEntityKind): Promise<TagEntry[]> {
 	// `entity_kind` в контракте пока не описан, поэтому query собираем сами: в запрос уходит как есть.
@@ -37,12 +52,12 @@ export function tagBody<T extends object>(body: T, description: string, was?: st
 }
 
 /** Сколько работ у тега: в разделе — только его («391 картина»), иначе всего по каталогу. */
-export function tagTotal(tag: TagEntry, kind?: SchemaEntityKind): number {
+export function tagTotal(tag: Counted, kind?: SchemaEntityKind): number {
 	return kind ? (tag.by_kind?.[kind] ?? 0) : tag.entities_count;
 }
 
 /** Счётчик на карточке: в разделе — его словами («391 картина»), без раздела — нейтрально. */
-export function tagCount(tag: TagEntry, kind?: SchemaEntityKind): string {
+export function tagCount(tag: Counted, kind?: SchemaEntityKind): string {
 	if (kind) return count(tagTotal(tag, kind), kindWords(kind));
 	return count(tag.entities_count, ['произведение', 'произведения', 'произведений']);
 }
@@ -51,6 +66,6 @@ export function tagCount(tag: TagEntry, kind?: SchemaEntityKind): string {
  * Счётчик в плитке справочника: одно короткое число. Слово «произведений» рядом с названием
  * не помещается и переносит его на две строки, а точное число есть на странице тега.
  */
-export function tagCountShort(tag: TagEntry, kind?: SchemaEntityKind): string {
+export function tagCountShort(tag: Counted, kind?: SchemaEntityKind): string {
 	return compact(tagTotal(tag, kind));
 }
