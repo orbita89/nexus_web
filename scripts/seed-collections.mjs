@@ -1,0 +1,309 @@
+#!/usr/bin/env node
+// Подборки редакции по всем разделам (фильмы, сериалы, книги, игры, картины, аниме): создаёт
+// публичную коллекцию, наполняет её из поискового индекса (GET /catalog/search) и помечает
+// особой (PUT /admin/collections/{id}/featured). Повторный запуск подборки с тем же slug
+// пропускает — можно гонять сколько угодно, дубликатов не будет.
+//
+//   node scripts/seed-collections.mjs                 # dev: вход /auth/dev/login с ролью admin
+//   NEXUS_TOKEN=… BASE=https://site node scripts/seed-collections.mjs   # с готовым токеном
+//   DRY=1 node scripts/seed-collections.mjs           # только показать, что будет создано
+//
+// Тег, которого нет в каталоге, или выдача меньше MIN_ITEMS — подборка пропускается с пометкой.
+
+const BASE = process.env.BASE ?? 'https://localhost';
+const DRY = Boolean(process.env.DRY);
+const MIN_ITEMS = 6;
+// Локальный шлюз — самоподписанный сертификат.
+if (BASE.startsWith('https://localhost')) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
+/**
+ * slug, название, описание и запрос к поиску: kind (один или несколько), tag, sort, год.
+ * @type {{ slug: string, title: string, description: string, kind: string[], tag?: string,
+ *   sort: string, year_from?: number, year_to?: number, limit: number }[]}
+ */
+const PRESETS = [
+	// Фильмы
+	{
+		slug: 'klassika-kino',
+		title: 'Классика кино',
+		description: 'Фильмы, на которых выросло кино: лучшие по рейтингу до 1980 года.',
+		kind: ['movie'],
+		sort: 'top_rated',
+		year_to: 1979,
+		limit: 24
+	},
+	{
+		slug: 'luchshie-filmy-90-h',
+		title: 'Лучшие фильмы 90-х',
+		description: 'Десятилетие, которое дало «Криминальное чтиво», «Матрицу» и «Бойцовский клуб».',
+		kind: ['movie'],
+		sort: 'top_rated',
+		year_from: 1990,
+		year_to: 1999,
+		limit: 24
+	},
+	{
+		slug: 'luchshie-filmy-2010-h',
+		title: 'Лучшие фильмы 2010-х',
+		description: 'Главное кино прошлого десятилетия по оценкам зрителей.',
+		kind: ['movie'],
+		sort: 'top_rated',
+		year_from: 2010,
+		year_to: 2019,
+		limit: 24
+	},
+	{
+		slug: 'uzhasy-kotorye-pugayut',
+		title: 'Ужасы, которые правда пугают',
+		description: 'Лучшие фильмы ужасов — смотреть при свете.',
+		kind: ['movie'],
+		tag: 'horror',
+		sort: 'top_rated',
+		limit: 20
+	},
+	{
+		slug: 'komedii-na-vecher',
+		title: 'Комедии на вечер',
+		description: 'Проверенные комедии, после которых настроение лучше.',
+		kind: ['movie'],
+		tag: 'comedy',
+		sort: 'top_rated',
+		limit: 20
+	},
+	{
+		slug: 'nauchnaya-fantastika',
+		title: 'Научная фантастика',
+		description: 'Космос, будущее и другие миры: лучшая фантастика в кино.',
+		kind: ['movie'],
+		tag: 'science-fiction',
+		sort: 'top_rated',
+		limit: 20
+	},
+	{
+		slug: 'seychas-v-trende-kino',
+		title: 'Сейчас в тренде',
+		description: 'Фильмы, которые смотрят прямо сейчас.',
+		kind: ['movie'],
+		sort: 'trending',
+		limit: 20
+	},
+	// Сериалы
+	{
+		slug: 'serialy-na-vse-vremena',
+		title: 'Сериалы на все времена',
+		description: 'Лучшие сериалы по оценкам зрителей.',
+		kind: ['series'],
+		sort: 'top_rated',
+		limit: 24
+	},
+	{
+		slug: 'kriminalnye-serialy',
+		title: 'Криминальные сериалы',
+		description: 'Детективы, мафия и расследования, от которых не оторваться.',
+		kind: ['series'],
+		tag: 'crime',
+		sort: 'top_rated',
+		limit: 20
+	},
+	{
+		slug: 'serialy-v-trende',
+		title: 'Сериалы в тренде',
+		description: 'Что смотрят сейчас.',
+		kind: ['series'],
+		sort: 'trending',
+		limit: 20
+	},
+	{
+		slug: 'komediynye-serialy',
+		title: 'Комедийные сериалы',
+		description: 'Ситкомы и комедии для лёгкого вечера.',
+		kind: ['series'],
+		tag: 'comedy',
+		sort: 'top_rated',
+		limit: 20
+	},
+	// Аниме
+	{
+		slug: 'luchshee-anime',
+		title: 'Лучшее аниме',
+		description: 'Фильмы и сериалы аниме с самыми высокими оценками.',
+		kind: ['movie', 'series'],
+		tag: 'anime',
+		sort: 'top_rated',
+		limit: 24
+	},
+	{
+		slug: 'anime-v-trende',
+		title: 'Аниме в тренде',
+		description: 'Аниме, которое смотрят прямо сейчас.',
+		kind: ['movie', 'series'],
+		tag: 'anime',
+		sort: 'trending',
+		limit: 20
+	},
+	// Книги
+	{
+		slug: 'knigi-kotorye-chitayut',
+		title: 'Книги, которые читают',
+		description: 'Самые обсуждаемые книги каталога.',
+		kind: ['book'],
+		sort: 'recommended',
+		limit: 24
+	},
+	{
+		slug: 'fantastika-i-fentezi-knigi',
+		title: 'Фантастика и фэнтези',
+		description: 'Книги о других мирах и будущем.',
+		kind: ['book'],
+		tag: 'fantasy',
+		sort: 'recommended',
+		limit: 20
+	},
+	{
+		slug: 'detektivy-knigi',
+		title: 'Детективы',
+		description: 'Загадки, расследования и неожиданные развязки.',
+		kind: ['book'],
+		tag: 'detective',
+		sort: 'recommended',
+		limit: 20
+	},
+	{
+		slug: 'russkaya-klassika',
+		title: 'Русская классика',
+		description: 'Книги, которые стоит перечитать.',
+		kind: ['book'],
+		tag: 'classic',
+		sort: 'recommended',
+		limit: 20
+	},
+	// Игры
+	{
+		slug: 'luchshie-igry',
+		title: 'Лучшие игры',
+		description: 'Игры, в которые стоит сыграть.',
+		kind: ['game'],
+		sort: 'recommended',
+		limit: 24
+	},
+	{
+		slug: 'rpg-na-sotni-chasov',
+		title: 'RPG на сотни часов',
+		description: 'Ролевые игры с огромными мирами.',
+		kind: ['game'],
+		tag: 'rpg',
+		sort: 'recommended',
+		limit: 20
+	},
+	{
+		slug: 'igry-v-trende',
+		title: 'Игры в тренде',
+		description: 'Во что играют сейчас.',
+		kind: ['game'],
+		sort: 'trending',
+		limit: 20
+	},
+	// Картины
+	{
+		slug: 'shedevry-zhivopisi',
+		title: 'Шедевры живописи',
+		description: 'Картины, которые знает каждый.',
+		kind: ['painting'],
+		sort: 'recommended',
+		limit: 24
+	},
+	{
+		slug: 'impressionizm',
+		title: 'Импрессионизм',
+		description: 'Свет, воздух и мгновение: Моне, Ренуар, Дега.',
+		kind: ['painting'],
+		tag: 'impressionism',
+		sort: 'recommended',
+		limit: 20
+	}
+];
+
+async function call(method, path, { token, body } = {}) {
+	const res = await fetch(`${BASE}${path}`, {
+		method,
+		headers: {
+			...(body ? { 'content-type': 'application/json' } : {}),
+			...(token ? { authorization: `Bearer ${token}` } : {})
+		},
+		body: body ? JSON.stringify(body) : undefined
+	});
+	const text = await res.text();
+	if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 200)}`);
+	return text ? JSON.parse(text) : null;
+}
+
+async function login() {
+	if (process.env.NEXUS_TOKEN) return process.env.NEXUS_TOKEN;
+	const out = await call('POST', '/api/v1/auth/dev/login', {
+		body: { login: process.env.NEXUS_LOGIN ?? 'editor', role: 'admin' }
+	});
+	return out.access_token;
+}
+
+async function search(p) {
+	const q = new URLSearchParams({ sort: p.sort, limit: String(p.limit) });
+	for (const k of p.kind) q.append('kind', k);
+	if (p.tag) q.set('tag', p.tag);
+	if (p.year_from) q.set('year_from', String(p.year_from));
+	if (p.year_to) q.set('year_to', String(p.year_to));
+	const page = await call('GET', `/api/v1/catalog/search?${q}`);
+	// Подборка — витрина: без обложки работа в ней выглядит дырой.
+	return page.items.filter((e) => e.cover_url);
+}
+
+async function exists(slug) {
+	try {
+		await call('GET', `/api/v1/social/collections/by-slug/${slug}`);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+const token = DRY ? null : await login();
+let made = 0;
+for (const [i, p] of PRESETS.entries()) {
+	try {
+		if (await exists(p.slug)) {
+			console.log(`= ${p.slug}: уже есть`);
+			continue;
+		}
+		const items = await search(p);
+		if (items.length < MIN_ITEMS) {
+			console.log(`- ${p.slug}: мало работ (${items.length}) — тег «${p.tag ?? '—'}» есть?`);
+			continue;
+		}
+		if (DRY) {
+			console.log(
+				`? ${p.slug}: ${items.length} — ${items
+					.slice(0, 3)
+					.map((e) => e.title)
+					.join(', ')}…`
+			);
+			continue;
+		}
+		const c = await call('POST', '/api/v1/social/collections', {
+			token,
+			body: { title: p.title, description: p.description, is_public: true }
+		});
+		for (const [position, e] of items.entries())
+			await call('PUT', `/api/v1/social/collections/${c.id}/items/${e.slug}`, {
+				token,
+				body: { position }
+			});
+		await call('PUT', `/api/v1/social/admin/collections/${c.id}/featured`, {
+			token,
+			body: { slug: p.slug, position: 100 + i, cover_url: items[0].cover_url }
+		});
+		made++;
+		console.log(`+ ${p.slug}: ${items.length} работ`);
+	} catch (error) {
+		console.log(`! ${p.slug}: ${error.message}`);
+	}
+}
+console.log(`Готово: создано ${made} из ${PRESETS.length}.`);
