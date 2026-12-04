@@ -7,13 +7,21 @@
 	// Топ раздела: 100 лучших по рейтингу (top_rated) и над ним — топ-10 аниме у фильмов и
 	// сериалов. Номер места — поверх постера; первые 12 обложек грузятся сразу, остальные — у экрана.
 	let { data }: PageProps = $props();
-	const title = $derived(`Топ-${TOP_SIZE}: ${data.section.title.toLowerCase()}`);
+	// Для поиска: «топ 100 лучших фильмов» — так и ищут; заголовок вкладки ≈ запрос.
+	const WORDS: Record<string, { of: string; who: string }> = {
+		movie: { of: 'фильмов всех времён', who: 'IMDb и зрителей' },
+		series: { of: 'сериалов всех времён', who: 'IMDb и зрителей' },
+		book: { of: 'книг всех времён', who: 'читателей' }
+	};
+	const words = $derived(
+		WORDS[data.section.kind] ?? { of: data.section.title.toLowerCase(), who: 'зрителей' }
+	);
+	const title = $derived(`Топ-${TOP_SIZE} лучших ${words.of}`);
 </script>
 
 <Seo
 	{title}
-	description="{data.section
-		.title}: {TOP_SIZE} лучших по рейтингу — с оценками зрителей и читателей Кассандры."
+	description="{title}: рейтинг по оценкам {words.who} Кассандры — от классики до новинок."
 />
 
 <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
