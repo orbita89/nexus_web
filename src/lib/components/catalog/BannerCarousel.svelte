@@ -112,6 +112,18 @@
 		return () => clearInterval(timer);
 	});
 
+	// Вертикальная картинка (постер) в широком баннере: обрезка оставляет «одни головы», а светлый
+	// постер съедает текст. Такие рисуем постером целиком справа на размытом затемнённом фоне.
+	// Узнаём по размеру после загрузки — у баннера размеров картинки нет.
+	let tall = $state<Record<string, boolean>>({});
+	function measure(img: HTMLImageElement, id: string) {
+		const check = () => {
+			if (img.naturalWidth) tall[id] = img.naturalHeight > img.naturalWidth;
+		};
+		if (img.complete) check();
+		else img.addEventListener('load', check, { once: true });
+	}
+
 	// Тема баннера — те же пресеты, что у подборок (градиент и узор на токенах daisyUI).
 	const themeOf = (b: Banner) => FEATURED_THEMES.find((t) => t.id === b.theme) ?? DEFAULT_THEME;
 </script>
@@ -213,10 +225,27 @@
 										sizes="(min-width: 40rem) min(72vw, 1100px), 92vw"
 										fetchpriority={active ? 'high' : 'low'}
 										alt=""
-										class="absolute inset-0 h-full w-full object-cover"
+										class={[
+											'absolute inset-0 h-full w-full object-cover',
+											tall[banner.id] && 'scale-110 blur-2xl brightness-50 saturate-150'
+										]}
 										loading={active ? 'eager' : 'lazy'}
 										decoding="async"
+										use:measure={banner.id}
 									/>
+									{#if tall[banner.id]}
+										<img
+											src={imageAt(banner.image_url, 500)}
+											alt=""
+											class="absolute top-0 right-0 h-full w-auto object-contain shadow-2xl max-sm:opacity-60 sm:right-8"
+											loading="lazy"
+											decoding="async"
+										/>
+									{/if}
+
+									<div
+										class="pointer-events-none absolute inset-0 bg-linear-to-r from-black/70 via-black/30 via-45% to-transparent to-70%"
+									></div>
 								{:else if theme.pattern}
 									<div
 										class="pointer-events-none absolute inset-0"
@@ -228,7 +257,8 @@
 										'relative flex h-full w-full flex-col justify-end px-5 pt-10 pb-5 sm:px-8 sm:pb-7',
 										// Тень — только под текстом: верх кадра чистый, раньше весь слайд тонул в чёрном.
 										banner.image_url &&
-											'bg-linear-to-t from-black/85 via-black/35 via-30% to-transparent to-60% text-white'
+											'bg-linear-to-t from-black/85 via-black/35 via-30% to-transparent to-60% text-white',
+										banner.image_url && '[text-shadow:0_1px_3px_rgb(0_0_0/0.6)]'
 									]}
 								>
 									{#if banner.title}
