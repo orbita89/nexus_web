@@ -31,11 +31,15 @@ export const TOP_MIN_VOTES: Partial<Record<SchemaEntityKind, { imdb?: number; si
 	series: { imdb: 10_000 },
 	book: { site: 3 }
 };
+/** Разделы, где топ — популярные, упорядоченные по IMDb (top_rated бэкенда для них не годится). */
+export const TOP_BY_IMDB: readonly SchemaEntityKind[] = ['series'];
+
 /** Сколько выдачи просматриваем, чтобы набрать топ после отсева (по 100 за запрос). */
 const TOP_SCAN = 500;
 
 type Hit = Parameters<typeof slim>[0] & {
 	imdb_votes?: number | null;
+	imdb_rating?: number | null;
 	nexus_rating?: { count?: number | null } | null;
 };
 
@@ -57,16 +61,25 @@ export async function topList(
 	limit: number,
 	tag?: string
 ): Promise<{ items: ReturnType<typeof slim>[]; ratings: Ratings }> {
+	// У сериалов top_rated сломан: наверху новинки без голосов IMDb, среди первых 500 нет ни одного
+	// с 10 тыс. голосов. Берём популярные (они с голосами) и упорядочиваем по рейтингу IMDb сами.
+	const byImdb = TOP_BY_IMDB.includes(kind);
 	const picked: Hit[] = [];
-	for (let offset = 0; offset < TOP_SCAN && picked.length < limit; offset += SEARCH_MAX_LIMIT) {
+	for (
+		let offset = 0;
+		offset < TOP_SCAN && (byImdb || picked.length < limit);
+		offset += SEARCH_MAX_LIMIT
+	) {
 		const page = await listPage(
 			api,
 			{ tag },
-			{ kind, sort: 'top_rated', limit: SEARCH_MAX_LIMIT, offset }
+			{ kind, sort: byImdb ? 'popular' : 'top_rated', limit: SEARCH_MAX_LIMIT, offset }
 		);
 		picked.push(...(page.items as Hit[]).filter((e) => trusted(kind, e)));
 		if (page.items.length < SEARCH_MAX_LIMIT) break;
 	}
-	const items = picked.slice(0, limit);
+	const items = (
+		byImdb ? picked.toSorted((a, b) => (b.imdb_rating ?? 0) - (a.imdb_rating ?? 0)) : picked
+	).slice(0, limit);
 	return { items: items.map(slim), ratings: ratingsOf(items as Parameters<typeof ratingsOf>[0]) };
 }

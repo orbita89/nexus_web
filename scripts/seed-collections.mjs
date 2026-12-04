@@ -180,10 +180,11 @@ const PRESETS = [
 	},
 	// Игры
 	{
-		slug: 'luchshie-igry',
-		title: 'Лучшие игры',
-		description: 'Игры, в которые стоит сыграть.',
+		slug: 'igry-stavshie-klassikoy',
+		title: 'Игры, ставшие классикой',
+		description: 'Игры до 2020 года, в которые стоит сыграть и сегодня.',
 		kind: ['game'],
+		year_to: 2019,
 		sort: 'recommended',
 		limit: 24
 	},
@@ -272,8 +273,11 @@ const CJK_ONLY = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{P}\
 async function search(p) {
 	const want = p.limit;
 	// top_rated после отсева по голосам редеет — берём выдачу с запасом.
+	// У сериалов top_rated сломан (наверху новинки без голосов IMDb): берём популярные и сами
+	// упорядочиваем по рейтингу IMDb — как в src/lib/catalog/top.ts.
+	const rerank = p.sort === 'top_rated' && p.kind.includes('series');
 	const q = new URLSearchParams({
-		sort: p.sort,
+		sort: rerank ? 'popular' : p.sort,
 		limit: String(p.sort === 'top_rated' ? 100 : want)
 	});
 	for (const k of p.kind) q.append('kind', k);
@@ -287,6 +291,7 @@ async function search(p) {
 			// Подборка — витрина: без обложки работа в ней выглядит дырой.
 			.filter((e) => e.cover_url && !CJK_ONLY.test(e.title))
 			.filter((e) => p.sort !== 'top_rated' || (e.imdb_votes ?? 0) >= (MIN_IMDB[e.kind] ?? 0))
+			.toSorted((a, b) => (rerank ? (b.imdb_rating ?? 0) - (a.imdb_rating ?? 0) : 0))
 			.slice(0, want)
 	);
 }
@@ -427,10 +432,11 @@ const BANNERS = [
 	},
 	{
 		page: 'games',
-		title: 'Лучшие игры',
+		title: 'Игры, ставшие классикой',
 		subtitle: 'Подборка редакции',
-		link: '/collections/luchshie-igry',
+		link: '/collections/igry-stavshie-klassikoy',
 		kind: ['game'],
+		year_to: 2019,
 		sort: 'recommended'
 	},
 	{
