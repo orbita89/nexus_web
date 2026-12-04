@@ -9,6 +9,13 @@ import type { PageServerLoad } from './$types';
 // диска, без запроса в API). Правка в админке присылает сигнал на перерисовку.
 export const prerender = 'auto';
 
+/** Копия без id. */
+function noId<T extends { id?: unknown }>(o: T): Omit<T, 'id'> {
+	const copy = { ...o };
+	delete copy.id;
+	return copy;
+}
+
 export const load: PageServerLoad = async ({ fetch, url, params }) => {
 	// Год в адресе — четыре цифры: кривой не уходит в API (там он int и дал бы 400).
 	if (!/^\d{4}$/.test(params.year)) error(404, 'Такой церемонии нет.');
@@ -30,9 +37,10 @@ export const load: PageServerLoad = async ({ fetch, url, params }) => {
 	// фото и ссылка (биография, даты и пр. на церемонии не рисуются).
 	const categories = edition.categories.map((c) => ({
 		...c,
+		// id (UUID у номинации и работы, ~250 штук, почти не сжимаются) странице не нужны.
 		nominations: c.nominations.map((n) => ({
-			...n,
-			entity: n.entity ? (slim(n.entity) as typeof n.entity) : n.entity,
+			...noId(n),
+			entity: n.entity ? noId(slim(n.entity) as typeof n.entity) : n.entity,
 			person: n.person
 				? ({
 						slug: n.person.slug,

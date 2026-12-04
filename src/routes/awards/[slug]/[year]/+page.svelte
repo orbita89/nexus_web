@@ -92,7 +92,7 @@
 				<!-- Победители: постер работы, под ним — человек, если номинация и на него тоже. -->
 				{#if winners.length}
 					<ul class="flex flex-wrap gap-5">
-						{#each winners as nomination (nomination.id)}
+						{#each winners as nomination, i (i)}
 							{@const who = nominee(nomination)}
 							<!-- Колонка под содержимое: постер уже круглого фото (PersonAvatar lg). -->
 							<li class={nomination.entity ? 'w-32 sm:w-36' : 'w-40 sm:w-48'}>
@@ -156,7 +156,7 @@
 								Номинанты
 							</li>
 						{/if}
-						{#each rest as nomination (nomination.id)}
+						{#each rest as nomination, i (i)}
 							{@const who = nominee(nomination)}
 							<!-- min-w-0: ячейка grid по умолчанию не уже своего содержимого. -->
 							<li class="min-w-0">
