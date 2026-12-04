@@ -14,13 +14,13 @@
 	const LIGHT: Record<BannerButton['style'], string> = {
 		...STYLE,
 		primary:
-			'btn rounded-full border-0 bg-white px-6 font-semibold text-black shadow-lg hover:bg-white/90 after:content-["_→"]'
+			'btn rounded-full border-0 bg-white px-6 font-semibold max-@2xl:btn-sm text-black shadow-lg hover:bg-white/90 after:content-["_→"]'
 	};
 	const styles = $derived(light ? LIGHT : STYLE);
 </script>
 
 {#if buttons.length}
-	<div class="{light ? 'mt-6' : 'mt-3'} flex flex-wrap items-center gap-x-4 gap-y-2">
+	<div class="{light ? 'mt-[2cqw]' : 'mt-3'} flex flex-wrap items-center gap-x-4 gap-y-2">
 		{#each buttons as b, i (i)}
 			{#if isExternal(b.url)}
 				<a href={b.url} target="_blank" rel="noopener" class={styles[b.style]}>{b.label}</a>
