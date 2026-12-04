@@ -76,7 +76,7 @@ const PRESETS = [
 		title: 'Научная фантастика',
 		description: 'Космос, будущее и другие миры: лучшая фантастика в кино.',
 		kind: ['movie'],
-		tag: 'science-fiction',
+		tag: 'sci-fi',
 		sort: 'top_rated',
 		limit: 20
 	},
@@ -174,7 +174,7 @@ const PRESETS = [
 		title: 'Русская классика',
 		description: 'Книги, которые стоит перечитать.',
 		kind: ['book'],
-		tag: 'classic',
+		tag: 'name:Русская классическая проза',
 		sort: 'recommended',
 		limit: 20
 	},
@@ -197,11 +197,12 @@ const PRESETS = [
 		limit: 20
 	},
 	{
-		slug: 'igry-v-trende',
-		title: 'Игры в тренде',
-		description: 'Во что играют сейчас.',
+		// trending у игр совпадает с recommended («Лучшие игры») — вместо него новинки.
+		slug: 'novye-igry',
+		title: 'Новые игры',
+		description: 'Свежие релизы, о которых говорят.',
 		kind: ['game'],
-		sort: 'trending',
+		sort: 'new',
 		limit: 20
 	},
 	// Картины
@@ -218,7 +219,7 @@ const PRESETS = [
 		title: 'Импрессионизм',
 		description: 'Свет, воздух и мгновение: Моне, Ренуар, Дега.',
 		kind: ['painting'],
-		tag: 'impressionism',
+		tag: 'name:Импрессионизм',
 		sort: 'recommended',
 		limit: 20
 	}
@@ -249,15 +250,45 @@ async function login() {
 	).access_token;
 }
 
+/** @type {Map<string, string> | null} имя тега (нижний регистр) → slug */
+let tagNames = null;
+/** Тег пресета: slug как есть или `name:Название` — slug ищем в справочнике по названию. */
+async function tagSlug(tag) {
+	if (!tag?.startsWith('name:')) return tag;
+	tagNames ??= new Map(
+		(await call('GET', '/api/v1/catalog/tags')).map((t) => [t.name.toLowerCase(), t.slug])
+	);
+	return tagNames.get(tag.slice(5).toLowerCase()) ?? '__missing__';
+}
+
+/**
+ * Порог голосов IMDb для `top_rated`: у работы с горсткой голосов бэкенд берёт оценки сайта,
+ * и новинки с парой десяток обгоняют классику (как TOP_MIN_VOTES в src/lib/catalog/top.ts).
+ */
+const MIN_IMDB = { movie: 25_000, series: 10_000 };
+/** Название только иероглифами/каной — в русской витрине выглядит как ошибка. */
+const CJK_ONLY = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{P}\d]+$/u;
+
 async function search(p) {
-	const q = new URLSearchParams({ sort: p.sort, limit: String(p.limit) });
+	const want = p.limit;
+	// top_rated после отсева по голосам редеет — берём выдачу с запасом.
+	const q = new URLSearchParams({
+		sort: p.sort,
+		limit: String(p.sort === 'top_rated' ? 100 : want)
+	});
 	for (const k of p.kind) q.append('kind', k);
-	if (p.tag) q.set('tag', p.tag);
+	const tag = await tagSlug(p.tag);
+	if (tag) q.set('tag', tag);
 	if (p.year_from) q.set('year_from', String(p.year_from));
 	if (p.year_to) q.set('year_to', String(p.year_to));
 	const page = await call('GET', `/api/v1/catalog/search?${q}`);
-	// Подборка — витрина: без обложки работа в ней выглядит дырой.
-	return page.items.filter((e) => e.cover_url);
+	return (
+		page.items
+			// Подборка — витрина: без обложки работа в ней выглядит дырой.
+			.filter((e) => e.cover_url && !CJK_ONLY.test(e.title))
+			.filter((e) => p.sort !== 'top_rated' || (e.imdb_votes ?? 0) >= (MIN_IMDB[e.kind] ?? 0))
+			.slice(0, want)
+	);
 }
 
 async function exists(slug) {
@@ -391,7 +422,7 @@ const BANNERS = [
 		subtitle: 'Книги, которые стоит перечитать',
 		link: '/collections/russkaya-klassika',
 		kind: ['book'],
-		tag: 'classic',
+		tag: 'name:Русская классическая проза',
 		sort: 'recommended'
 	},
 	{
@@ -425,7 +456,7 @@ const BANNERS = [
 		subtitle: 'Моне, Ренуар, Дега',
 		link: '/collections/impressionizm',
 		kind: ['painting'],
-		tag: 'impressionism',
+		tag: 'name:Импрессионизм',
 		sort: 'recommended'
 	}
 ];
