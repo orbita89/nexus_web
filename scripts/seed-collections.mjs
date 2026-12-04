@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Подборки редакции по всем разделам (фильмы, сериалы, книги, игры, картины, аниме): создаёт
+// Подборки редакции и баннеры по всем разделам (фильмы, сериалы, книги, игры, картины, аниме): создаёт
 // публичную коллекцию, наполняет её из поискового индекса (GET /catalog/search) и помечает
 // особой (PUT /admin/collections/{id}/featured). Повторный запуск подборки с тем же slug
 // пропускает — можно гонять сколько угодно, дубликатов не будет.
@@ -306,4 +306,165 @@ for (const [i, p] of PRESETS.entries()) {
 		console.log(`! ${p.slug}: ${error.message}`);
 	}
 }
-console.log(`Готово: создано ${made} из ${PRESETS.length}.`);
+console.log(`Подборки: создано ${made} из ${PRESETS.length}.`);
+
+// Баннеры разделов: ведут на топы и подборки. Картинка — обложка первой работы выдачи
+// (повтор по заголовку пропускается). Страница перерисуется сама: бэкенд шлёт ISR-сигнал.
+/** @type {{ page: string, title: string, subtitle: string, link: string, kind: string[], tag?: string, sort: string }[]} */
+const BANNERS = [
+	{
+		page: 'films',
+		title: 'Топ-100 фильмов',
+		subtitle: 'Лучшее кино всех времён по оценкам зрителей',
+		link: '/films/top',
+		kind: ['movie'],
+		sort: 'top_rated'
+	},
+	{
+		page: 'films',
+		title: 'Ужасы, которые правда пугают',
+		subtitle: 'Подборка редакции',
+		link: '/collections/uzhasy-kotorye-pugayut',
+		kind: ['movie'],
+		tag: 'horror',
+		sort: 'top_rated'
+	},
+	{
+		page: 'films',
+		title: 'Лучшее аниме',
+		subtitle: 'Топ-10 и большая подборка',
+		link: '/collections/luchshee-anime',
+		kind: ['movie', 'series'],
+		tag: 'anime',
+		sort: 'top_rated'
+	},
+	{
+		page: 'series',
+		title: 'Топ-100 сериалов',
+		subtitle: 'Сериалы, которые стоит посмотреть',
+		link: '/series/top',
+		kind: ['series'],
+		sort: 'top_rated'
+	},
+	{
+		page: 'series',
+		title: 'Криминальные сериалы',
+		subtitle: 'Детективы и мафия — подборка редакции',
+		link: '/collections/kriminalnye-serialy',
+		kind: ['series'],
+		tag: 'crime',
+		sort: 'top_rated'
+	},
+	{
+		page: 'series',
+		title: 'Аниме в тренде',
+		subtitle: 'Что смотрят прямо сейчас',
+		link: '/collections/anime-v-trende',
+		kind: ['series'],
+		tag: 'anime',
+		sort: 'trending'
+	},
+	{
+		page: 'books',
+		title: 'Топ-100 книг',
+		subtitle: 'Книги с лучшими оценками читателей',
+		link: '/books/top',
+		kind: ['book'],
+		sort: 'recommended'
+	},
+	{
+		page: 'books',
+		title: 'Фантастика и фэнтези',
+		subtitle: 'Книги о других мирах',
+		link: '/collections/fantastika-i-fentezi-knigi',
+		kind: ['book'],
+		tag: 'fantasy',
+		sort: 'recommended'
+	},
+	{
+		page: 'books',
+		title: 'Русская классика',
+		subtitle: 'Книги, которые стоит перечитать',
+		link: '/collections/russkaya-klassika',
+		kind: ['book'],
+		tag: 'classic',
+		sort: 'recommended'
+	},
+	{
+		page: 'games',
+		title: 'Лучшие игры',
+		subtitle: 'Подборка редакции',
+		link: '/collections/luchshie-igry',
+		kind: ['game'],
+		sort: 'recommended'
+	},
+	{
+		page: 'games',
+		title: 'RPG на сотни часов',
+		subtitle: 'Ролевые игры с огромными мирами',
+		link: '/collections/rpg-na-sotni-chasov',
+		kind: ['game'],
+		tag: 'rpg',
+		sort: 'recommended'
+	},
+	{
+		page: 'paintings',
+		title: 'Шедевры живописи',
+		subtitle: 'Картины, которые знает каждый',
+		link: '/collections/shedevry-zhivopisi',
+		kind: ['painting'],
+		sort: 'recommended'
+	},
+	{
+		page: 'paintings',
+		title: 'Импрессионизм',
+		subtitle: 'Моне, Ренуар, Дега',
+		link: '/collections/impressionizm',
+		kind: ['painting'],
+		tag: 'impressionism',
+		sort: 'recommended'
+	}
+];
+
+const existing = DRY
+	? []
+	: await call('GET', '/api/v1/catalog/admin/banners?limit=200', { token }).catch(() => null);
+const taken = new Set(
+	(Array.isArray(existing) ? existing : (existing?.items ?? [])).map((b) => `${b.page}:${b.title}`)
+);
+let banners = 0;
+for (const [i, b] of BANNERS.entries()) {
+	try {
+		if (taken.has(`${b.page}:${b.title}`)) {
+			console.log(`= баннер ${b.page}: ${b.title} — уже есть`);
+			continue;
+		}
+		const [cover] = await search({ ...b, limit: 5 });
+		if (!cover) {
+			console.log(`- баннер ${b.page}: ${b.title} — нет картинки (тег «${b.tag ?? '—'}» есть?)`);
+			continue;
+		}
+		if (DRY) {
+			console.log(`? баннер ${b.page}: ${b.title} → ${b.link}`);
+			continue;
+		}
+		await call('POST', '/api/v1/catalog/admin/banners', {
+			token,
+			body: {
+				kind: 'image',
+				page: b.page,
+				title: b.title,
+				subtitle: b.subtitle,
+				image_url: cover.cover_url,
+				link_url: b.link,
+				position: i,
+				is_active: true
+			}
+		});
+		banners++;
+		console.log(`+ баннер ${b.page}: ${b.title}`);
+	} catch (error) {
+		console.log(`! баннер ${b.page}: ${b.title}: ${error.message}`);
+	}
+}
+console.log(`Баннеры: создано ${banners} из ${BANNERS.length}.`);
