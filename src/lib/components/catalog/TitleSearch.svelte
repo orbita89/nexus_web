@@ -77,6 +77,10 @@
 		clearTimeout(timer);
 		request++;
 		open = false;
+		// И забыть сами подсказки: после поиска страница перерисовывается, поле снова получает
+		// фокус, и onfocus показывал старый список над результатами.
+		items = [];
+		active = -1;
 	}
 
 	function onkeydown(e: KeyboardEvent) {
