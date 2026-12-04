@@ -17,9 +17,9 @@ describe('trusted', () => {
 		expect(trusted('movie', work({ kind: 'movie', imdb_votes: 250_000 }))).toBe(true);
 	});
 
-	it('сериал — только с рейтингом IMDb', () => {
+	it('сериал — любой с обложкой: рейтинга IMDb в выдаче поиска может не быть', () => {
 		expect(trusted('series', work({}))).toBe(false);
-		expect(trusted('series', work({ imdb_rating: 8.9 }))).toBe(true);
+		expect(trusted('series', work({ cover_url: '/c.jpg' }))).toBe(true);
 	});
 
 	it('книга — по числу оценок сайта', () => {

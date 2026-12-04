@@ -47,10 +47,15 @@ export function trusted(kind: SchemaEntityKind, e: Hit): boolean {
 	const min = TOP_MIN_VOTES[kind];
 	if (min?.imdb && (e.imdb_votes ?? 0) < min.imdb) return false;
 	if (min?.site && (e.nexus_rating?.count ?? 0) < min.site) return false;
-	// Сериалы: поиск отдаёт imdb_votes пустым — порога нет, но без рейтинга IMDb в топ не идут.
-	if (TOP_BY_IMDB.includes(kind) && !e.imdb_rating) return false;
+	// Сериалы: поиск не отдаёт ни голосов, ни (часто) рейтинга IMDb — порога нет, только обложка.
+	// Требование рейтинга IMDb давало пустой топ и 503 на /series/top.
+	if (TOP_BY_IMDB.includes(kind) && !e.cover_url) return false;
 	return true;
 }
+
+/** Оценка сериала для порядка: IMDb, иначе средняя Кассандры (та же 10-балльная шкала). */
+const score = (e: Hit) =>
+	e.imdb_rating ?? (e.nexus_rating as { average?: number | null } | null)?.average ?? 0;
 
 /**
  * Лучшие работы раздела (при желании — одного тега): поля плитки и оценки Кассандры. Выдачу
@@ -79,8 +84,7 @@ export async function topList(
 		picked.push(...(page.items as Hit[]).filter((e) => trusted(kind, e)));
 		if (page.items.length < SEARCH_MAX_LIMIT) break;
 	}
-	const items = (
-		byImdb ? picked.toSorted((a, b) => (b.imdb_rating ?? 0) - (a.imdb_rating ?? 0)) : picked
-	).slice(0, limit);
+	const items = // Устойчивая сортировка: без рейтинга — порядок «в тренде» сохраняется.
+	(byImdb ? picked.toSorted((a, b) => score(b) - score(a)) : picked).slice(0, limit);
 	return { items: items.map(slim), ratings: ratingsOf(items as Parameters<typeof ratingsOf>[0]) };
 }
