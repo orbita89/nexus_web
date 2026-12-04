@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { imageAt } from '#lib/catalog/image-size.ts';
-	import type { Banner } from '#lib/catalog/banners.ts';
+	import type { BannerView as Banner } from '#lib/catalog/banners.ts';
 	import BannerButtons from './BannerButtons.svelte';
 	import BannerHtml from './BannerHtml.svelte';
 
 	// Баннер подборки «стеной постеров»: продаёт состав, а не случайный кадр (кадр 3:1 из постера —
 	// это «одни головы»). Постеры — `slides[].image_url` (поле устаревших слайдов, бэкенд его
 	// хранит и у html). Слева текст, справа 5–6 постеров ступенькой в перспективе, растворяются
-	// в фоне под текстом. Без web-шрифтов: плотность даёт кегль, вес и трекинг.
+	// в фоне под текстом. Скорость: высокий приоритет — только первому постеру видимого
+	// слайда (LCP), остальные 6 картинок ему не мешают. Без web-шрифтов: плотность даёт кегль, вес и трекинг.
 	let { banner, active }: { banner: Banner; active: boolean } = $props();
 
 	const posters = $derived(
@@ -26,6 +27,7 @@
 			src={imageAt(posters[0].url, 300)}
 			alt=""
 			class="absolute inset-0 h-full w-full scale-150 object-cover opacity-35 blur-3xl saturate-150"
+			fetchpriority="low"
 			loading={active ? 'eager' : 'lazy'}
 			decoding="async"
 		/>
@@ -40,6 +42,9 @@
 				src={imageAt(p.url, 342)}
 				alt=""
 				style:translate="0 {SHIFT[i]}"
+				fetchpriority={active && i === 0 ? 'high' : 'low'}
+				width="342"
+				height="513"
 				class="aspect-2/3 h-[70%] shrink-0 [transform:rotateY(-14deg)] rounded-lg object-cover shadow-[0_18px_40px_-10px_rgb(0_0_0/0.85)] ring-1 ring-white/12 @2xl:h-[78%] @2xl:rounded-xl"
 				loading={active ? 'eager' : 'lazy'}
 				decoding="async"

@@ -72,13 +72,58 @@ export function getBanners(api: Api, path: string): Promise<Banner[]> {
 }
 
 /** Баннеры для SSR-загрузки: ошибка — пустой список, блок просто не показывается. */
-export async function safeBanners(api: Api, path: string): Promise<Banner[]> {
+export async function safeBanners(api: Api, path: string): Promise<BannerView[]> {
 	try {
 		// «Везде» бэкенд сам ограничивает главными страницами разделов.
-		return await getBanners(api, path);
+		return (await getBanners(api, path)).map(bannerView);
 	} catch {
 		return [];
 	}
+}
+
+/**
+ * Баннер в статике раздела: только то, что рисует карусель. Ответ API целиком (цели, приоритет,
+ * даты создания/правки и показа, пустые поля слайдов) — 60% веса баннеров впустую
+ * (docs/performance.md, ошибка 1). Пустые поля не пишем вовсе.
+ */
+export type BannerView = Pick<
+	Banner,
+	| 'id'
+	| 'kind'
+	| 'title'
+	| 'subtitle'
+	| 'image_url'
+	| 'link_url'
+	| 'content_html'
+	| 'custom_html'
+	| 'buttons'
+	| 'theme'
+> & { slides: { image_url?: string | null; title?: string | null }[] };
+
+const compact = <T extends object>(o: T): T =>
+	Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== '')) as T;
+
+export function bannerView(b: Banner): BannerView {
+	const slides = b.slides.flatMap((s) =>
+		s.image_url ? [compact({ image_url: s.image_url, title: s.title })] : []
+	);
+	// Витрина постеров (3+ постера) свою image_url не рисует — фон берёт из постеров.
+	const wall = b.kind === 'html' && slides.length >= 3;
+	return {
+		...compact({
+			id: b.id,
+			kind: b.kind,
+			title: b.title,
+			subtitle: b.subtitle,
+			image_url: wall ? null : b.image_url,
+			link_url: b.link_url,
+			content_html: b.content_html,
+			custom_html: b.custom_html,
+			theme: b.theme
+		}),
+		buttons: b.buttons,
+		slides
+	};
 }
 
 export interface AdminBannersQuery {

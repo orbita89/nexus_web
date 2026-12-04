@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { imageAt, widthSet } from '#lib/catalog/image-size.ts';
-	import type { Banner } from '#lib/catalog/banners.ts';
+	import type { BannerView as Banner } from '#lib/catalog/banners.ts';
 	import { isExternal } from '#lib/catalog/bannerHtml.ts';
 	import { DEFAULT_THEME, FEATURED_THEMES } from '#lib/catalog/themes.ts';
 	import BannerButtons from './BannerButtons.svelte';
@@ -54,10 +54,6 @@
 		animate = !reducedMotion;
 		pos += delta;
 		if (reducedMotion) settle();
-	}
-
-	function go(index: number) {
-		if (index !== current) step(index - current);
 	}
 
 	/** После анимации: стоим на копии — тихо переносимся на настоящий слайд. */
@@ -159,7 +155,8 @@
 		onfocusout={() => (paused = false)}
 	>
 		<div class={many ? 'overflow-hidden py-1' : ''}>
-			<!-- svelte-ignore a11y_no_static_element_interactions — свайп дублирует стрелки и точки -->
+			<!-- Свайп дублирует стрелки и точки. -->
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
 				class={[
 					'flex',
