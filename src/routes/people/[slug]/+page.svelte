@@ -2,7 +2,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { formatDate, summary, WORKS_SHOWN } from '#lib/catalog/labels.ts';
 	import { errorMessage, unwrap } from '#lib/api/errors.ts';
-	import { guestApi } from '#lib/auth/session.svelte.ts';
+	import { guestApi, session } from '#lib/auth/session.svelte.ts';
 	import { fullFilmography, isBioHead, type PersonRole } from '#lib/catalog/person-page.ts';
 	import Awards from '#lib/components/card/Awards.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
@@ -10,13 +10,11 @@
 	import EntityGrid from '#lib/components/catalog/EntityGrid.svelte';
 	import PersonGallery from '#lib/components/catalog/PersonGallery.svelte';
 	import Seo from '#lib/components/catalog/Seo.svelte';
-	import MyNote from '#lib/components/card/MyNote.svelte';
 	import ChatButton from '#lib/components/chat/ChatButton.svelte';
 	import PersonLikeButton from '#lib/components/social/PersonLikeButton.svelte';
 	import PersonRating from '#lib/components/social/PersonRating.svelte';
 	import PersonReactions from '#lib/components/social/PersonReactions.svelte';
 	import AskAiButton from '#lib/components/tutor/AskAiButton.svelte';
-	import TargetComments from '#lib/components/social/TargetComments.svelte';
 	import WatchButton from '#lib/components/social/WatchButton.svelte';
 	import { Watch } from '#lib/social/watch.svelte.ts';
 	import type { PageProps } from './$types';
@@ -130,7 +128,12 @@
 	<Awards awards={person.awards} withEntity />
 {/if}
 
-<MyNote slug={person.slug} target="people" />
+{#if session.status === 'authed'}
+	<!-- Заметка — только у вошедших: гость её код не качает. -->
+	{#await import('#lib/components/card/MyNote.svelte') then { default: MyNote }}
+		<MyNote slug={person.slug} target="people" />
+	{/await}
+{/if}
 
 <section aria-label="Фильмография">
 	{#if tabs.length > 1}
@@ -219,6 +222,9 @@
      людей очень много, и запрос к API на каждое открытие страницы ни к чему. -->
 <div class="mt-12">
 	<ClientSection id="comments" title="Комментарии" placeholder="h-24">
-		<TargetComments kind="person" slug={person.slug} />
+		<!-- Комментарии грузятся в браузере, и код формы — тоже: не в первой загрузке страницы. -->
+		{#await import('#lib/components/social/TargetComments.svelte') then { default: TargetComments }}
+			<TargetComments kind="person" slug={person.slug} />
+		{/await}
 	</ClientSection>
 </div>

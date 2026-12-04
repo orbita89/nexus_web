@@ -9,10 +9,13 @@ import type { PageServerLoad } from './$types';
 // диска, без запроса в API). Правка в админке присылает сигнал на перерисовку.
 export const prerender = 'auto';
 
-/** Копия без id. */
-function noId<T extends { id?: unknown }>(o: T): Omit<T, 'id'> {
+/**
+ * Копия без id. Тип прежний: id странице не нужен (ключи — по порядку, EntityCard его не читает),
+ * а общие помощники (nominee, rating) типизированы по ответу API.
+ */
+function noId<T extends object>(o: T): T {
 	const copy = { ...o };
-	delete copy.id;
+	Reflect.deleteProperty(copy, 'id');
 	return copy;
 }
 

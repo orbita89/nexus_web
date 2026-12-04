@@ -16,7 +16,6 @@
 	import Hero from '#lib/components/card/Hero.svelte';
 	import MarkButtons from '#lib/components/card/MarkButtons.svelte';
 	import MoreMenu from '#lib/components/card/MoreMenu.svelte';
-	import MyNote from '#lib/components/card/MyNote.svelte';
 	import Production from '#lib/components/card/Production.svelte';
 	import RateButton from '#lib/components/card/RateButton.svelte';
 	import AskAiButton from '#lib/components/tutor/AskAiButton.svelte';
@@ -323,7 +322,12 @@
 
 	<!-- Личная заметка — первой, над описанием: это запись для себя о самом произведении, её
 	     видно сразу (у всех видов — фильмы, сериалы, книги, игры, картины). У гостя блока нет. -->
-	<MyNote slug={entity.slug} />
+	{#if session.status === 'authed'}
+		<!-- Заметка — только у вошедших: гость её код не качает. -->
+		{#await import('#lib/components/card/MyNote.svelte') then { default: MyNote }}
+			<MyNote slug={entity.slug} />
+		{/await}
+	{/if}
 
 	{#if production || entity.imdb_rating || entity.awards.length}
 		<About {entity} factsInHero={!trailers.length && entity.kind !== 'painting'}>
