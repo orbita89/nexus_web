@@ -208,3 +208,23 @@ export const awardsList = (
 			params: { query: { ...query, limit: PAGE_SIZE } }
 		})
 	);
+
+/** Сколько церемоний в статике страницы премии; остальные — «Показать ещё» из браузера. */
+export const AWARD_EDITIONS_SHOWN = 24;
+
+/** Церемония для плитки года: победители — четыре постера (название, тип, обложка), без IMDb. */
+export const tileEdition = <
+	E extends {
+		top: { slug: string; kind: SchemaEntityKind; title: string; cover_url?: string | null }[];
+	}
+>(
+	e: E
+) => ({
+	...e,
+	top: e.top.slice(0, 4).map((t) => ({
+		slug: t.slug,
+		kind: t.kind,
+		title: t.title,
+		cover_url: t.cover_url ?? null
+	}))
+});

@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { publicApi } from '#lib/api/client.ts';
 import { unwrap } from '#lib/api/errors.ts';
 import { orError, ratingsFor } from '#lib/catalog/load.ts';
+import { slim } from '#lib/catalog/person-page.ts';
 import type { PageServerLoad } from './$types';
 
 // Церемония — статика, как карточка (+page.server.ts: при переходе по ссылке — __data.json с
@@ -25,5 +26,21 @@ export const load: PageServerLoad = async ({ fetch, url, params }) => {
 		c.nominations.toSorted((a, b) => Number(b.won) - Number(a.won)).flatMap((n) => n.entity ?? [])
 	);
 	const ratings = await ratingsFor(api, works);
-	return { edition, ratings };
+	// В статику — только поля плиток: у работы без IMDb, оригинала и статуса, у человека — имя,
+	// фото и ссылка (биография, даты и пр. на церемонии не рисуются).
+	const categories = edition.categories.map((c) => ({
+		...c,
+		nominations: c.nominations.map((n) => ({
+			...n,
+			entity: n.entity ? (slim(n.entity) as typeof n.entity) : n.entity,
+			person: n.person
+				? ({
+						slug: n.person.slug,
+						full_name: n.person.full_name,
+						photo_url: n.person.photo_url ?? null
+					} as typeof n.person)
+				: n.person
+		}))
+	}));
+	return { edition: { ...edition, categories }, ratings };
 };

@@ -1,5 +1,6 @@
 import { publicApi } from '#lib/api/client.ts';
 import { unwrap } from '#lib/api/errors.ts';
+import { AWARD_EDITIONS_SHOWN, tileEdition } from '#lib/catalog/awards.ts';
 import { orError } from '#lib/catalog/load.ts';
 import type { PageServerLoad } from './$types';
 
@@ -18,20 +19,12 @@ export const load: PageServerLoad = async ({ fetch, url, params }) => {
 		),
 		'Такой премии в каталоге нет.'
 	);
-	// В статику — только то, что рисуют плитки годов: у победителей четыре постера (название,
-	// тип, обложка), без IMDb, оригинальных названий и статусов (~200 КБ данных у «Оскара»).
+	// В статику — последние AWARD_EDITIONS_SHOWN церемоний, у победителей только поля плитки
+	// (у «Оскара» 99 лет с IMDb и статусами — ~200 КБ данных). Остальные — «Показать ещё».
 	return {
 		award: {
 			...award,
-			editions: award.editions.map((e) => ({
-				...e,
-				top: e.top.slice(0, 4).map((t) => ({
-					slug: t.slug,
-					kind: t.kind,
-					title: t.title,
-					cover_url: t.cover_url ?? null
-				}))
-			}))
+			editions: award.editions.slice(0, AWARD_EDITIONS_SHOWN).map(tileEdition)
 		}
 	};
 };

@@ -1,6 +1,10 @@
 <script lang="ts">
+	import { guestApi } from '#lib/auth/session.svelte.ts';
+	import { unwrap } from '#lib/api/errors.ts';
 	import {
+		AWARD_EDITIONS_SHOWN,
 		awardCatalogHref,
+		tileEdition,
 		editionHref,
 		numberLabel,
 		seasonLabel,
@@ -20,6 +24,29 @@
 	let { data }: PageProps = $props();
 
 	const award = $derived(data.award);
+	// Церемонии старше первых AWARD_EDITIONS_SHOWN — по кнопке, одним запросом за всю премию.
+	let rest = $state<{ slug: string; list: typeof data.award.editions }>({ slug: '', list: [] });
+	let loading = $state(false);
+	const editions = $derived(
+		rest.slug === award.slug ? [...award.editions, ...rest.list] : award.editions
+	);
+	const more = $derived((award.editions_count ?? 0) > editions.length);
+	async function showMore() {
+		loading = true;
+		try {
+			const full = await unwrap(
+				guestApi.catalog.GET('/api/v1/catalog/awards/{slug}', {
+					params: { path: { slug: award.slug } }
+				})
+			);
+			rest = {
+				slug: award.slug,
+				list: full.editions.slice(AWARD_EDITIONS_SHOWN).map(tileEdition)
+			};
+		} finally {
+			loading = false;
+		}
+	}
 	const years = $derived(yearsLabel(award));
 	// kindByApi на неизвестном типе вернул бы undefined, а старый бэкенд может не прислать kinds.
 	const kinds = $derived(
@@ -89,9 +116,9 @@
 	{/if}
 </h2>
 
-{#if award.editions.length}
+{#if editions.length}
 	<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-		{#each award.editions as edition (edition.year)}
+		{#each editions as edition (edition.year)}
 			{@const season = seasonLabel(edition)}
 			{@const number = numberLabel(edition.number)}
 			<li>
@@ -127,6 +154,13 @@
 			</li>
 		{/each}
 	</ul>
+	{#if more}
+		<div class="mt-8 flex justify-center">
+			<button class="btn btn-outline" onclick={showMore} disabled={loading}>
+				{loading ? 'Загружаем…' : 'Показать ещё'}
+			</button>
+		</div>
+	{/if}
 {:else}
 	<EmptyState title="Церемоний пока нет">
 		Премия заведена, но ни одной церемонии ещё не залито.
