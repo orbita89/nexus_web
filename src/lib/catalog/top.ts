@@ -6,6 +6,7 @@ import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 import { ratingsOf, type Ratings } from './load.ts';
 import { SEARCH_MAX_LIMIT, listPage } from './search.ts';
 import { slim } from './person-page.ts';
+import { getCollectionBySlug, isCollectionDetail } from '#lib/social/collections.ts';
 
 /** Мест в топе раздела. */
 export const TOP_SIZE = 100;
@@ -32,6 +33,26 @@ export const TOP_MIN_VOTES: Partial<Record<SchemaEntityKind, { imdb?: number; si
 /** Разделы, где топ — популярные, упорядоченные по IMDb (top_rated бэкенда для них не годится). */
 // Книги: порог «3 оценки сайта» не проходила ни одна — топ был пуст, /books/top отдавал 503.
 export const TOP_BY_IMDB: readonly SchemaEntityKind[] = ['series', 'book'];
+
+/**
+ * Топ, собранный вручную, — подборка редакции (scripts/seed-collections.mjs). Книги: IMDb нет,
+ * оценок сайта почти нет, а «популярные» — это новинки, не «лучшие книги всех времён».
+ */
+export const TOP_COLLECTION: Partial<Record<SchemaEntityKind, string>> = { book: 'top-100-knig' };
+
+/** Ручной топ: работы подборки по порядку, одним запросом. Нет подборки — null (берём автоматический). */
+async function curated(api: Api, slug: string, limit: number) {
+	try {
+		const c = await getCollectionBySlug(api, slug);
+		if (!isCollectionDetail(c) || !c.items.length) return null;
+		const items = c.items
+			.slice(0, limit)
+			.map((it) => slim(it.entity as Parameters<typeof slim>[0]));
+		return { items, ratings: {} as Ratings };
+	} catch {
+		return null;
+	}
+}
 
 /** Сколько выдачи просматриваем, чтобы набрать топ после отсева (по 100 за запрос). */
 const TOP_SCAN = 500;
@@ -67,6 +88,11 @@ export async function topList(
 	limit: number,
 	tag?: string
 ): Promise<{ items: ReturnType<typeof slim>[]; ratings: Ratings }> {
+	const own = !tag && TOP_COLLECTION[kind];
+	if (own) {
+		const top = await curated(api, own, limit);
+		if (top) return top;
+	}
 	// У сериалов top_rated сломан: наверху новинки без голосов IMDb, среди первых 500 нет ни одного
 	// с 10 тыс. голосов. Берём «в тренде» (известные сериалы) и упорядочиваем по рейтингу IMDb сами.
 	const byImdb = TOP_BY_IMDB.includes(kind);
@@ -85,6 +111,6 @@ export async function topList(
 		if (page.items.length < SEARCH_MAX_LIMIT) break;
 	}
 	const items = // Устойчивая сортировка: без рейтинга — порядок «в тренде» сохраняется.
-	(byImdb ? picked.toSorted((a, b) => score(b) - score(a)) : picked).slice(0, limit);
+		(byImdb ? picked.toSorted((a, b) => score(b) - score(a)) : picked).slice(0, limit);
 	return { items: items.map(slim), ratings: ratingsOf(items as Parameters<typeof ratingsOf>[0]) };
 }
