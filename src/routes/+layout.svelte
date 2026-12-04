@@ -30,12 +30,14 @@
 	// не больше 5 за 10 с, затем пауза 30 с; не на сенсорных экранах и не при экономии трафика.
 	onMount(() => startHoverPreload(preloadData));
 
+	// Чат — только у вошедших: гостю не нужны ни панель, ни место под неё, ни её код.
+	const chatOn = $derived(session.status === 'authed');
 	let ChatPanel = $state<Component>();
 	let chatWanted = $state(false);
 	const loadChat = () =>
 		void import('#lib/components/chat/ChatPanel.svelte').then((m) => (ChatPanel = m.default));
 	$effect(() => {
-		if (chat.sheet && !chatWanted) {
+		if (chatOn && chat.sheet && !chatWanted) {
 			chatWanted = true;
 			loadChat();
 		}
@@ -52,11 +54,19 @@
 			if (document.readyState === 'complete') later();
 			else addEventListener('load', later, { once: true });
 		};
-		if (wide.matches) start();
+		// Код панели — когда вход подтвердился (сессия известна только в браузере).
+		const stop = $effect.root(() => {
+			$effect(() => {
+				if (chatOn && wide.matches) start();
+			});
+		});
 		// Окно расширили до десктопа — панель должна появиться.
-		const onWide = () => wide.matches && start();
+		const onWide = () => chatOn && wide.matches && start();
 		wide.addEventListener('change', onWide);
-		return () => wide.removeEventListener('change', onWide);
+		return () => {
+			stop();
+			wide.removeEventListener('change', onWide);
+		};
 	});
 
 	onMount(() => {
@@ -93,7 +103,7 @@
 		// @container: от него считают ширину шапки карточки (100cqw) — чтобы она занимала страницу
 		// без панели чата, а не всё окно.
 		'@container relative isolate flex min-h-screen flex-col overflow-x-clip',
-		!reading && (chat.collapsed ? 'lg:pr-16' : 'lg:pr-80')
+		!reading && chatOn && (chat.collapsed ? 'lg:pr-16' : 'lg:pr-80')
 	]}
 >
 	<!-- Фиолетовый отсвет от «Кассандры» держится на фоне всей страницы, куда бы её ни пролистали. -->
@@ -183,7 +193,7 @@
 	{/if}
 	<!-- Уведомления об ответах (ReplyToasts) временно отключены: без постоянного WebSocket. -->
 </div>
-{#if !reading && ChatPanel}<ChatPanel />{/if}
+{#if !reading && chatOn && ChatPanel}<ChatPanel />{/if}
 
 <style>
 	/* Красный отсвет переливается: пятна чуть расходятся и меняют силу. Полный цикл — 36 с,

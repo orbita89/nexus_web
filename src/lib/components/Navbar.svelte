@@ -147,26 +147,28 @@
 				/>
 			</form>
 
-			<!-- Кнопка чата есть на любой ширине (иначе при смене ширины шапка дёргается):
+			<!-- Кнопка чата — только у вошедших; есть на любой ширине (иначе при смене ширины шапка дёргается):
 			     на десктопе сворачивает правую панель, уже — открывает лист. -->
-			<button
-				class="btn indicator btn-circle btn-ghost btn-sm"
-				aria-label="Чат"
-				onclick={() => chat.toggle()}
-			>
-				{#if chat.unread}<span class="indicator-item badge badge-xs badge-primary"
-						>{unreadLabel(chat.unread)}</span
-					>{/if}
-				<svg
-					class="size-5"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					aria-hidden="true"
-					><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg
+			{#if session.status === 'authed'}
+				<button
+					class="btn indicator btn-circle btn-ghost btn-sm"
+					aria-label="Чат"
+					onclick={() => chat.toggle()}
 				>
-			</button>
+					{#if chat.unread}<span class="indicator-item badge badge-xs badge-primary"
+							>{unreadLabel(chat.unread)}</span
+						>{/if}
+					<svg
+						class="size-5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						aria-hidden="true"
+						><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg
+					>
+				</button>
+			{/if}
 
 			{#if session.status === 'authed' && session.user}
 				<div class="dropdown dropdown-end">
