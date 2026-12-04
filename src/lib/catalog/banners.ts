@@ -118,7 +118,8 @@ export function bannerView(b: Banner): BannerView {
 			image_url: wall ? null : b.image_url,
 			link_url: b.link_url,
 			content_html: b.content_html,
-			custom_html: b.custom_html,
+			// custom_html рисуется только у custom; у переведённых в витрину он остаётся в базе.
+			custom_html: b.kind === 'custom' ? b.custom_html : null,
 			theme: b.theme
 		}),
 		buttons: b.buttons,

@@ -22,9 +22,9 @@ describe('trusted', () => {
 		expect(trusted('series', work({ cover_url: '/c.jpg' }))).toBe(true);
 	});
 
-	it('книга — по числу оценок сайта', () => {
-		expect(trusted('book', work({ nexus_rating: { count: 1 } }))).toBe(false);
-		expect(trusted('book', work({ nexus_rating: { count: 12 } }))).toBe(true);
+	it('книга — любая с обложкой (оценок сайта у книг почти нет)', () => {
+		expect(trusted('book', work({ kind: 'book' }))).toBe(false);
+		expect(trusted('book', work({ kind: 'book', cover_url: '/c.jpg' }))).toBe(true);
 	});
 
 	it('раздел без порога — всё проходит', () => {

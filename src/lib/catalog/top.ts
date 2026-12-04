@@ -27,11 +27,11 @@ export const hasTop = (kind: SchemaEntityKind) => TOP_KINDS.includes(kind);
  * «Аркейна». Фильмы и сериалы — по голосам IMDb, книги (IMDb нет) — по оценкам Кассандры.
  */
 export const TOP_MIN_VOTES: Partial<Record<SchemaEntityKind, { imdb?: number; site?: number }>> = {
-	movie: { imdb: 25_000 },
-	book: { site: 3 }
+	movie: { imdb: 25_000 }
 };
 /** Разделы, где топ — популярные, упорядоченные по IMDb (top_rated бэкенда для них не годится). */
-export const TOP_BY_IMDB: readonly SchemaEntityKind[] = ['series'];
+// Книги: порог «3 оценки сайта» не проходила ни одна — топ был пуст, /books/top отдавал 503.
+export const TOP_BY_IMDB: readonly SchemaEntityKind[] = ['series', 'book'];
 
 /** Сколько выдачи просматриваем, чтобы набрать топ после отсева (по 100 за запрос). */
 const TOP_SCAN = 500;
@@ -47,7 +47,7 @@ export function trusted(kind: SchemaEntityKind, e: Hit): boolean {
 	const min = TOP_MIN_VOTES[kind];
 	if (min?.imdb && (e.imdb_votes ?? 0) < min.imdb) return false;
 	if (min?.site && (e.nexus_rating?.count ?? 0) < min.site) return false;
-	// Сериалы: поиск не отдаёт ни голосов, ни (часто) рейтинга IMDb — порога нет, только обложка.
+	// Сериалы и книги: поиск не отдаёт ни голосов, ни (часто) рейтинга IMDb — порога нет, только обложка.
 	// Требование рейтинга IMDb давало пустой топ и 503 на /series/top.
 	if (TOP_BY_IMDB.includes(kind) && !e.cover_url) return false;
 	return true;
