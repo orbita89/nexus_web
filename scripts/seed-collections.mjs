@@ -266,7 +266,8 @@ async function tagSlug(tag) {
  * Порог голосов IMDb для `top_rated`: у работы с горсткой голосов бэкенд берёт оценки сайта,
  * и новинки с парой десяток обгоняют классику (как TOP_MIN_VOTES в src/lib/catalog/top.ts).
  */
-const MIN_IMDB = { movie: 25_000, series: 10_000 };
+// У сериалов поиск отдаёт imdb_votes пустым — для них порога нет, только наличие рейтинга IMDb.
+const MIN_IMDB = { movie: 25_000 };
 /** Название только иероглифами/каной — в русской витрине выглядит как ошибка. */
 const CJK_ONLY = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{P}\d]+$/u;
 
@@ -275,9 +276,9 @@ async function search(p) {
 	// top_rated после отсева по голосам редеет — берём выдачу с запасом.
 	// У сериалов top_rated сломан (наверху новинки без голосов IMDb): берём популярные и сами
 	// упорядочиваем по рейтингу IMDb — как в src/lib/catalog/top.ts.
-	const rerank = p.sort === 'top_rated' && p.kind.includes('series');
+	const rerank = p.sort === 'top_rated' && p.kind.length === 1 && p.kind[0] === 'series';
 	const q = new URLSearchParams({
-		sort: rerank ? 'popular' : p.sort,
+		sort: rerank ? 'trending' : p.sort,
 		limit: String(p.sort === 'top_rated' ? 100 : want)
 	});
 	for (const k of p.kind) q.append('kind', k);
@@ -291,9 +292,25 @@ async function search(p) {
 			// Подборка — витрина: без обложки работа в ней выглядит дырой.
 			.filter((e) => e.cover_url && !CJK_ONLY.test(e.title))
 			.filter((e) => p.sort !== 'top_rated' || (e.imdb_votes ?? 0) >= (MIN_IMDB[e.kind] ?? 0))
+			.filter((e) => !rerank || e.imdb_rating)
 			.toSorted((a, b) => (rerank ? (b.imdb_rating ?? 0) - (a.imdb_rating ?? 0) : 0))
 			.slice(0, want)
 	);
+}
+
+/** Обложка для бэкенда — только https: свои (/covers/…) — от адреса сайта, http — не годится. */
+function https(url) {
+	if (!url) return null;
+	if (url.startsWith('/')) url = `${BASE}${url}`;
+	return url.startsWith('https://') ? url : null;
+}
+
+/** Публичная, ещё не особая коллекция с таким названием (недоделка прошлого запуска). */
+async function orphan(title) {
+	const q = new URLSearchParams({ q: title, featured: 'false', limit: '20' });
+	const page = await call('GET', `/api/v1/social/admin/collections?${q}`, { token });
+	const list = Array.isArray(page) ? page : (page?.items ?? []);
+	return list.find((c) => c.title === title) ?? null;
 }
 
 async function exists(slug) {
@@ -327,10 +344,13 @@ for (const [i, p] of PRESETS.entries()) {
 			);
 			continue;
 		}
-		const c = await call('POST', '/api/v1/social/collections', {
-			token,
-			body: { title: p.title, description: p.description, is_public: true }
-		});
+		// Прошлый запуск мог создать коллекцию и упасть на «особой» — берём её, а не плодим дубль.
+		const c =
+			(await orphan(p.title)) ??
+			(await call('POST', '/api/v1/social/collections', {
+				token,
+				body: { title: p.title, description: p.description, is_public: true }
+			}));
 		for (const [position, e] of items.entries())
 			await call('PUT', `/api/v1/social/collections/${c.id}/items/${e.slug}`, {
 				token,
@@ -338,7 +358,11 @@ for (const [i, p] of PRESETS.entries()) {
 			});
 		await call('PUT', `/api/v1/social/admin/collections/${c.id}/featured`, {
 			token,
-			body: { slug: p.slug, position: 100 + i, cover_url: items[0].cover_url }
+			body: {
+				slug: p.slug,
+				position: 100 + i,
+				...(https(items[0].cover_url) && { cover_url: https(items[0].cover_url) })
+			}
 		});
 		made++;
 		console.log(`+ ${p.slug}: ${items.length} работ`);
@@ -496,7 +520,7 @@ for (const [i, b] of BANNERS.entries()) {
 				page: b.page,
 				title: b.title,
 				subtitle: b.subtitle,
-				image_url: cover.cover_url,
+				image_url: https(cover.cover_url) ?? cover.cover_url,
 				link_url: b.link,
 				position: i,
 				is_active: true

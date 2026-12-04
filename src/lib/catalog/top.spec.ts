@@ -12,9 +12,14 @@ const work = (extra: object) => ({
 });
 
 describe('trusted', () => {
-	it('сериал с горсткой голосов IMDb в топ не идёт', () => {
-		expect(trusted('series', work({ imdb_votes: 300 }))).toBe(false);
-		expect(trusted('series', work({ imdb_votes: 250_000 }))).toBe(true);
+	it('фильм с горсткой голосов IMDb в топ не идёт', () => {
+		expect(trusted('movie', work({ kind: 'movie', imdb_votes: 300 }))).toBe(false);
+		expect(trusted('movie', work({ kind: 'movie', imdb_votes: 250_000 }))).toBe(true);
+	});
+
+	it('сериал — только с рейтингом IMDb', () => {
+		expect(trusted('series', work({}))).toBe(false);
+		expect(trusted('series', work({ imdb_rating: 8.9 }))).toBe(true);
 	});
 
 	it('книга — по числу оценок сайта', () => {
