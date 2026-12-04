@@ -6,6 +6,7 @@
 	import BannerButtons from './BannerButtons.svelte';
 	import BannerCustom from './BannerCustom.svelte';
 	import BannerHtml from './BannerHtml.svelte';
+	import BannerPosters from './BannerPosters.svelte';
 
 	// Баннеры страницы (промо, новости) — карусель во всю ширину. Несколько — автопрокрутка
 	// (пауза при наведении, фокусе и prefers-reduced-motion), точки и стрелки; один — без управления.
@@ -125,6 +126,9 @@
 		else img.addEventListener('load', check, { once: true });
 	}
 
+	/** html-баннер с 3+ постерами в slides — витрина подборки (BannerPosters). */
+	const wall = (b: Banner) => b.kind === 'html' && b.slides.filter((x) => x.image_url).length >= 3;
+
 	// Тема баннера — те же пресеты, что у подборок (градиент и узор на токенах daisyUI).
 	const themeOf = (b: Banner) => FEATURED_THEMES.find((t) => t.id === b.theme) ?? DEFAULT_THEME;
 </script>
@@ -213,6 +217,8 @@
 						{/if}
 						{#if banner.kind === 'custom'}
 							<BannerCustom html={banner.custom_html ?? ''} title={banner.title} eager={active} />
+						{:else if wall(banner)}
+							<BannerPosters {banner} {active} />
 						{:else if banner.kind !== 'image'}
 							<div
 								class="relative h-full w-full bg-linear-to-br {banner.image_url

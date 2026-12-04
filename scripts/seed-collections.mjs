@@ -627,15 +627,23 @@ const PRESETS = [
 	}
 ];
 
-/** Баннеры разделов. Картинка — обложка первой работы подборки (или cover — своя работа). */
+/** Баннеры разделов: постеры — первые 6 работ подборки (у топов — свой список posters). */
 const BANNERS = [
 	{
 		page: 'films',
 		title: 'Топ-100 фильмов',
 		subtitle: 'Рейтинг IMDb',
 		link: '/films/top',
-		text: '«Крёстный отец», «Побег из Шоушенка», «Тёмный рыцарь» — сто фильмов с лучшим рейтингом IMDb.',
-		cover: { kind: ['movie'], work: 'Крёстный отец|1972' }
+		text: 'Сто фильмов с лучшим рейтингом IMDb — от «Крёстного отца» до «Интерстеллара».',
+		kind: ['movie'],
+		posters: [
+			'Крёстный отец|1972',
+			'Побег из Шоушенка|1994',
+			'Тёмный рыцарь|2008',
+			'Криминальное чтиво|1994',
+			'Интерстеллар|2014',
+			'Бойцовский клуб|1999'
+		]
 	},
 	{
 		page: 'films',
@@ -654,8 +662,16 @@ const BANNERS = [
 		title: 'Топ-100 сериалов',
 		subtitle: 'Рейтинг IMDb',
 		link: '/series/top',
-		text: '«Во все тяжкие», «Игра престолов», «Шерлок» — сто сериалов с лучшим рейтингом IMDb.',
-		cover: { kind: ['series'], work: 'Во все тяжкие|2008' }
+		text: 'Сто сериалов, которые стоит посмотреть, — от «Во все тяжкие» до «Шерлока».',
+		kind: ['series'],
+		posters: [
+			'Во все тяжкие|2008',
+			'Игра престолов|2011',
+			'Чернобыль|2019',
+			'Шерлок|2010',
+			'Настоящий детектив|2014',
+			'Острые козырьки|2013'
+		]
 	},
 	{
 		page: 'series',
@@ -681,7 +697,15 @@ const BANNERS = [
 		subtitle: 'Рейтинг читателей',
 		link: '/books/top',
 		text: 'Сто книг с лучшими оценками читателей — от классики до современной прозы.',
-		cover: { kind: ['book'], work: 'Мастер и Маргарита' }
+		kind: ['book'],
+		posters: [
+			'Мастер и Маргарита',
+			'1984',
+			'Преступление и наказание',
+			'Маленький принц',
+			'Война и мир',
+			'Сто лет одиночества'
+		]
 	},
 	{
 		page: 'books',
@@ -741,6 +765,36 @@ async function login() {
 	if (!login || !password) throw new Error('нужны NEXUS_LOGIN и NEXUS_PASSWORD (или NEXUS_TOKEN)');
 	return (await call('POST', '/api/v1/auth/login', { body: { login, password } })).access_token;
 }
+
+/** Слова раздела для «22 фильма». */
+const WORDS = {
+	movie: ['фильм', 'фильма', 'фильмов'],
+	series: ['сериал', 'сериала', 'сериалов'],
+	book: ['книга', 'книги', 'книг'],
+	game: ['игра', 'игры', 'игр'],
+	painting: ['картина', 'картины', 'картин']
+};
+const plural = (n, [one, few, many]) => {
+	const d = n % 10;
+	const h = n % 100;
+	if (d === 1 && h !== 11) return one;
+	if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few;
+	return many;
+};
+/** «22 фильма · от «Сияния» до «Птичьего короба»» — смешанная подборка: «20 работ». */
+function meta(items) {
+	const kinds = new Set(items.map((e) => e.kind));
+	const words = kinds.size === 1 ? WORDS[items[0].kind] : ['работа', 'работы', 'работ'];
+	const n = items.length;
+	const span = n > 1 ? ` · от «${items[0].title}» до «${items[n - 1].title}»` : '';
+	return `${n} ${plural(n, words ?? ['работа', 'работы', 'работ'])}${span}`;
+}
+/** Первые 6 работ с обложкой — постеры баннера. */
+const posterSlides = (items) =>
+	items
+		.filter((e) => e.cover_url)
+		.slice(0, 6)
+		.map((e) => ({ image_url: https(e.cover_url) ?? e.cover_url, title: e.title }));
 
 const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -825,10 +879,8 @@ for (const [i, p] of PRESETS.entries()) {
 		if (any)
 			covers.set(p.slug, {
 				image: https(any.cover_url) ?? any.cover_url,
-				text: `${items
-					.slice(0, 4)
-					.map((e) => `«${e.title}»`)
-					.join(', ')} и ещё ${items.length - 4}`
+				posters: posterSlides(items),
+				text: meta(items)
 			});
 		const note = missing
 			.map(
@@ -883,9 +935,14 @@ const banners = Array.isArray(existing) ? existing : (existing?.items ?? []);
 let bn = 0;
 for (const [i, b] of BANNERS.entries()) {
 	try {
-		const own = b.cover && (await find(b.cover.kind, b.cover.work));
+		const own = [];
+		for (const w of b.posters ?? []) {
+			const e = await find(b.kind, w);
+			if (e) own.push(e);
+		}
 		const from = covers.get(b.link.split('/').pop());
-		const image = own ? (https(own.cover_url) ?? own.cover_url) : from?.image;
+		const slides = own.length ? posterSlides(own) : (from?.posters ?? []);
+		const image = slides[0]?.image_url ?? from?.image;
 		const text = b.text ?? from?.text ?? b.subtitle;
 		if (!image) {
 			console.log(`- баннер ${b.page}: ${b.title} — нет картинки`);
@@ -903,6 +960,8 @@ for (const [i, b] of BANNERS.entries()) {
 			image_url: image,
 			link_url: b.link,
 			content_html: `<p>${esc(text)}</p>`,
+			// Постеры витрины (BannerPosters на сайте): 3+ — баннер рисуется «стеной постеров».
+			slides,
 			buttons: [
 				{
 					label: b.link.endsWith('/top') ? 'Открыть топ' : 'Смотреть подборку',
@@ -925,6 +984,42 @@ for (const [i, b] of BANNERS.entries()) {
 		console.log(`! баннер ${b.page}: ${b.title}: ${error.message}`);
 	}
 }
+// Баннеры разделов, сделанные в админке вручную («Драмы», «Авторское кино»): кадр 3:1 давал
+// «одни головы». Если ведут на подборку — переводим в ту же витрину постеров. custom_html не
+// трогаем: вернуть прежний вид — сменить kind обратно на custom в админке.
+const ours = new Set(BANNERS.map((b) => `${b.page}:${b.title}`));
+const PAGES = new Set(['films', 'series', 'books', 'games', 'paintings']);
+for (const x of banners) {
+	if (DRY || ours.has(`${x.page}:${x.title}`) || !PAGES.has(x.page)) continue;
+	const slug = `${x.link_url ?? ''} ${x.custom_html ?? ''} ${x.content_html ?? ''}`.match(
+		/\/collections\/([\w-]+)/
+	)?.[1];
+	const c = slug && (await bySlug(slug));
+	const items = (c?.items ?? []).map((it) => it.entity);
+	const slides = posterSlides(items);
+	if (slides.length < 3) {
+		console.log(`= баннер ${x.page}: ${x.title} — не подборка или мало обложек, не трогаю`);
+		continue;
+	}
+	try {
+		await call('PATCH', `/api/v1/catalog/admin/banners/${x.id}`, {
+			token,
+			body: {
+				kind: 'html',
+				subtitle: x.subtitle || 'Выбор редакции',
+				image_url: slides[0].image_url,
+				link_url: `/collections/${slug}`,
+				content_html: `<p>${esc(c.description || meta(items))}</p>`,
+				slides,
+				buttons: [{ label: 'Смотреть подборку', url: `/collections/${slug}`, style: 'primary' }]
+			}
+		});
+		console.log(`+ баннер ${x.page}: ${x.title} — витрина постеров`);
+	} catch (error) {
+		console.log(`! баннер ${x.page}: ${x.title}: ${error.message}`);
+	}
+}
+
 // Старый баннер «Лучшее аниме» на /films (картинкой была картина) — переехал в /series.
 for (const x of banners.filter((x) => x.page === 'films' && x.title === 'Лучшее аниме')) {
 	await call('DELETE', `/api/v1/catalog/admin/banners/${x.id}`, { token });

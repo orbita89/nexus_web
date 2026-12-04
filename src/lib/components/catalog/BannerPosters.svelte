@@ -1,0 +1,78 @@
+<script lang="ts">
+	import { imageAt } from '#lib/catalog/image-size.ts';
+	import type { Banner } from '#lib/catalog/banners.ts';
+	import BannerButtons from './BannerButtons.svelte';
+	import BannerHtml from './BannerHtml.svelte';
+
+	// Баннер подборки «стеной постеров»: продаёт состав, а не случайный кадр (кадр 3:1 из постера —
+	// это «одни головы»). Постеры — `slides[].image_url` (поле устаревших слайдов, бэкенд его
+	// хранит и у html). Слева текст, справа 5–6 постеров ступенькой в перспективе, растворяются
+	// в фоне под текстом. Без web-шрифтов: плотность даёт кегль, вес и трекинг.
+	let { banner, active }: { banner: Banner; active: boolean } = $props();
+
+	const posters = $derived(
+		banner.slides
+			.flatMap((s) => (s.image_url ? [{ url: s.image_url, title: s.title }] : []))
+			.slice(0, 6)
+	);
+	/** Ступенька: постеры то выше, то ниже — живее ровного ряда. */
+	const SHIFT = ['-6%', '5%', '-3%', '7%', '-5%', '3%'];
+</script>
+
+<div class="relative h-full w-full overflow-hidden bg-[#0c0b12] text-white">
+	<!-- Свечение в цветах подборки: первый постер, сильно размытый. Без маски — только opacity. -->
+	{#if posters[0]}
+		<img
+			src={imageAt(posters[0].url, 300)}
+			alt=""
+			class="absolute inset-0 h-full w-full scale-150 object-cover opacity-35 blur-3xl saturate-150"
+			loading={active ? 'eager' : 'lazy'}
+			decoding="async"
+		/>
+	{/if}
+
+	<div
+		class="absolute inset-y-0 right-0 flex w-full items-center justify-end gap-2.5 pr-4 [perspective:1400px] sm:w-[64%] sm:gap-3.5 sm:pr-10"
+		aria-hidden="true"
+	>
+		{#each posters as p, i (i)}
+			<img
+				src={imageAt(p.url, 342)}
+				alt=""
+				style:translate="0 {SHIFT[i]}"
+				class="aspect-2/3 h-[70%] shrink-0 [transform:rotateY(-14deg)] rounded-lg object-cover shadow-[0_18px_40px_-10px_rgb(0_0_0/0.85)] ring-1 ring-white/12 sm:h-[78%] sm:rounded-xl"
+				loading={active ? 'eager' : 'lazy'}
+				decoding="async"
+			/>
+		{/each}
+	</div>
+
+	<!-- Постеры растворяются под текстом: слева сплошной фон, к середине — прозрачно. -->
+	<div
+		class="absolute inset-0 bg-linear-to-t from-[#0c0b12] via-[#0c0b12]/85 via-45% to-[#0c0b12]/10 sm:bg-linear-to-r sm:from-[#0c0b12] sm:via-[#0c0b12]/90 sm:via-38% sm:to-transparent sm:to-75%"
+	></div>
+
+	<div
+		class="relative flex h-full flex-col justify-end px-6 pb-6 sm:w-[52%] sm:justify-center sm:px-12 sm:pb-0"
+	>
+		{#if banner.subtitle}
+			<p
+				class="mb-3 flex items-center gap-2.5 text-[0.68rem] font-semibold tracking-[0.24em] text-white/65 uppercase sm:text-xs"
+			>
+				<span class="h-px w-7 bg-primary"></span>{banner.subtitle}
+			</p>
+		{/if}
+		<h2
+			class="text-[1.75rem] leading-[1.02] font-extrabold tracking-[-0.025em] text-balance sm:text-5xl"
+		>
+			{banner.title}
+		</h2>
+		{#if banner.content_html}
+			<BannerHtml
+				html={banner.content_html}
+				class="mt-3 line-clamp-2 max-w-md text-sm text-white/70 sm:text-[0.95rem]"
+			/>
+		{/if}
+		<BannerButtons buttons={banner.buttons} light />
+	</div>
+</div>
