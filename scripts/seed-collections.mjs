@@ -4,7 +4,8 @@
 // особой (PUT /admin/collections/{id}/featured). Повторный запуск подборки с тем же slug
 // пропускает — можно гонять сколько угодно, дубликатов не будет.
 //
-//   node scripts/seed-collections.mjs                 # dev: вход /auth/dev/login с ролью admin
+//   NEXUS_LOGIN=admin NEXUS_PASSWORD=… node scripts/seed-collections.mjs   # вход админом
+//   node scripts/seed-collections.mjs                 # dev с DEV_LOGIN=true на бэкенде
 //   NEXUS_TOKEN=… BASE=https://site node scripts/seed-collections.mjs   # с готовым токеном
 //   DRY=1 node scripts/seed-collections.mjs           # только показать, что будет создано
 //
@@ -239,10 +240,13 @@ async function call(method, path, { token, body } = {}) {
 
 async function login() {
 	if (process.env.NEXUS_TOKEN) return process.env.NEXUS_TOKEN;
-	const out = await call('POST', '/api/v1/auth/dev/login', {
-		body: { login: process.env.NEXUS_LOGIN ?? 'editor', role: 'admin' }
-	});
-	return out.access_token;
+	const { NEXUS_LOGIN: login, NEXUS_PASSWORD: password } = process.env;
+	if (login && password)
+		return (await call('POST', '/api/v1/auth/login', { body: { login, password } })).access_token;
+	// Без пароля — только если на бэкенде включён DEV_LOGIN=true (вход под любым пользователем).
+	return (
+		await call('POST', '/api/v1/auth/dev/login', { body: { login: 'editor', role: 'admin' } })
+	).access_token;
 }
 
 async function search(p) {
