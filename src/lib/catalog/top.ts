@@ -4,10 +4,10 @@
 import type { Api } from '#lib/api/client.ts';
 import type { SchemaEntityKind } from '#lib/api/generated/catalog.ts';
 import { ratingsOf, type Ratings } from './load.ts';
-import { listPage } from './search.ts';
+import { SEARCH_MAX_LIMIT, listPage } from './search.ts';
 import { slim } from './person-page.ts';
 
-/** Мест в топе раздела. Поиск отдаёт до 100 за запрос — один запрос. */
+/** Мест в топе раздела. */
 export const TOP_SIZE = 100;
 /** Мест в топе аниме (блок над топом фильмов и сериалов). */
 export const ANIME_TOP_SIZE = 10;
@@ -21,13 +21,52 @@ export const ANIME_KINDS: readonly SchemaEntityKind[] = ['movie', 'series'];
 
 export const hasTop = (kind: SchemaEntityKind) => TOP_KINDS.includes(kind);
 
-/** Лучшие работы раздела (при желании — одного тега): поля плитки и оценки Кассандры. */
+/**
+ * Сколько голосов нужно, чтобы попасть в топ. `top_rated` у работы с малым числом голосов IMDb
+ * берёт оценки сайта (catalog_rank_kinds в бэкенде), и новый сериал с парой десяток выходит выше
+ * «Аркейна». Фильмы и сериалы — по голосам IMDb, книги (IMDb нет) — по оценкам Кассандры.
+ */
+export const TOP_MIN_VOTES: Partial<Record<SchemaEntityKind, { imdb?: number; site?: number }>> = {
+	movie: { imdb: 25_000 },
+	series: { imdb: 10_000 },
+	book: { site: 3 }
+};
+/** Сколько выдачи просматриваем, чтобы набрать топ после отсева (по 100 за запрос). */
+const TOP_SCAN = 500;
+
+type Hit = Parameters<typeof slim>[0] & {
+	imdb_votes?: number | null;
+	nexus_rating?: { count?: number | null } | null;
+};
+
+/** Хватает ли работе голосов для топа. */
+export function trusted(kind: SchemaEntityKind, e: Hit): boolean {
+	const min = TOP_MIN_VOTES[kind];
+	if (min?.imdb && (e.imdb_votes ?? 0) < min.imdb) return false;
+	if (min?.site && (e.nexus_rating?.count ?? 0) < min.site) return false;
+	return true;
+}
+
+/**
+ * Лучшие работы раздела (при желании — одного тега): поля плитки и оценки Кассандры. Выдачу
+ * `top_rated` листаем по 100, пока не наберём `limit` работ с достаточным числом голосов.
+ */
 export async function topList(
 	api: Api,
 	kind: SchemaEntityKind,
 	limit: number,
 	tag?: string
 ): Promise<{ items: ReturnType<typeof slim>[]; ratings: Ratings }> {
-	const page = await listPage(api, { tag }, { kind, sort: 'top_rated', limit });
-	return { items: page.items.map(slim), ratings: ratingsOf(page.items) };
+	const picked: Hit[] = [];
+	for (let offset = 0; offset < TOP_SCAN && picked.length < limit; offset += SEARCH_MAX_LIMIT) {
+		const page = await listPage(
+			api,
+			{ tag },
+			{ kind, sort: 'top_rated', limit: SEARCH_MAX_LIMIT, offset }
+		);
+		picked.push(...(page.items as Hit[]).filter((e) => trusted(kind, e)));
+		if (page.items.length < SEARCH_MAX_LIMIT) break;
+	}
+	const items = picked.slice(0, limit);
+	return { items: items.map(slim), ratings: ratingsOf(items as Parameters<typeof ratingsOf>[0]) };
 }
