@@ -83,7 +83,17 @@ if (PEOPLE_REFRESH_SEC > 0) {
 const SECTIONS_REFRESH_SEC = Number(process.env.ISR_SECTIONS_REFRESH_SEC ?? 600);
 if (SECTIONS_REFRESH_SEC > 0) {
 	const tick = async () => {
-		for (const path of ['/films', '/series', '/books', '/games', '/paintings'])
+		// Топы (/films/top …) — та же выдача поиска, только по рейтингу: тем же таймером.
+		for (const path of [
+			'/films',
+			'/series',
+			'/books',
+			'/games',
+			'/paintings',
+			'/films/top',
+			'/series/top',
+			'/books/top'
+		])
 			await isr.regenerate(path).catch((e) => console.error(`ISR ${path}:`, e));
 	};
 	setInterval(tick, SECTIONS_REFRESH_SEC * 1000).unref();

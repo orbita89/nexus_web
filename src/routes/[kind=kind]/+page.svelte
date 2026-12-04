@@ -17,6 +17,7 @@
 	import { liveQuery } from '#lib/social/card-live.svelte.ts';
 	import { onMount } from 'svelte';
 	import { allTags, type FilterTag } from '#lib/catalog/all-tags.ts';
+	import { TOP_SIZE, hasTop } from '#lib/catalog/top.ts';
 	import type { PageProps } from './$types';
 
 	// Раздел каталога: панель фильтров (CatalogFilters), порядок и одна выдача (ResultsFeed): фильмы
@@ -124,6 +125,11 @@
 				{/if}
 			{/if}
 		</p>
+		{#if hasTop(data.kind.kind)}
+			<a href="/{data.kind.slug}/top" class="link text-sm font-semibold link-primary link-hover"
+				>Топ-{TOP_SIZE} →</a
+			>
+		{/if}
 	</div>
 	<label class="select w-auto select-sm">
 		<span class="label">Сортировка</span>
