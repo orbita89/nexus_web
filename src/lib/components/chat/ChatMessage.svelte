@@ -36,6 +36,21 @@
 	const inlineTime = $derived(!item.deleted && !!text && !item.attachment && !cards.length);
 	/** Меню по клику на автора: профиль или личное сообщение. Закрывается кликом мимо и Esc. */
 	let menu = $state(false);
+	/** Действия на телефоне: наведения нет — пузырь открывает их касанием, второе касание или касание мимо закрывает. */
+	let actions = $state(false);
+	/** Удаление — в два касания: первое взводит, второе удаляет (диалоги confirm на телефоне грубые). */
+	let arm = $state(false);
+	const ICON = {
+		reply: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+		edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+		del: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6'
+	};
+	function tapBubble(e: MouseEvent) {
+		if (!matchMedia('(hover: none)').matches) return;
+		if ((e.target as HTMLElement).closest('a,button,textarea,input')) return;
+		actions = !actions;
+		arm = false;
+	}
 	let row = $state<HTMLElement>();
 	$effect(() => {
 		if (!menu) return;
@@ -113,10 +128,15 @@
 	}
 </script>
 
+<svelte:window
+	onclick={(e) => actions && !row?.contains(e.target as Node) && ((actions = false), (arm = false))}
+/>
+
 <article
 	bind:this={row}
 	class={[
 		'group relative flex items-end gap-2 px-3 py-0.5',
+		{ 'mb-12': actions },
 		{ 'opacity-60': item.status === 'sending', 'flex-row-reverse': mine }
 	]}
 >
@@ -137,6 +157,8 @@
 	{/if}
 	<div
 		class="bubble w-fit max-w-[85%] min-w-0 rounded-[18px] px-3 py-2 text-white"
+		role="presentation"
+		onclick={tapBubble}
 		class:mine
 		class:theirs={!mine}
 	>
@@ -308,31 +330,70 @@
 	</div>
 
 	{#if !item.clientId && !item.deleted && !editing && session.status === 'authed'}
-		<!-- Кнопки лежат поверх сообщения, чтобы не отнимать ширину у пузыря. -->
+		<!-- Десктоп: плавающая панель иконок при наведении, поверх соседнего места, ширину у пузыря не берёт.
+		     Телефон: касание пузыря открывает ту же панель с подписями — крупные цели под палец. -->
+		{#snippet act(icon: string, label: string, onclick: () => void, danger = false)}
+			<button
+				type="button"
+				class={[
+					'flex items-center gap-1.5 rounded-lg transition',
+					actions ? 'px-3 py-2 text-sm' : 'size-7 justify-center',
+					danger
+						? 'text-red-300 hover:bg-red-500/20 hover:text-red-200'
+						: 'text-base-content/75 hover:bg-white/10 hover:text-base-content'
+				]}
+				title={label}
+				aria-label={label}
+				{onclick}
+			>
+				<svg
+					class="size-4 shrink-0"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"><path d={icon} /></svg
+				>
+				{#if actions}<span>{label}</span>{/if}
+			</button>
+		{/snippet}
 		<div
 			class={[
-				'absolute top-0 z-20 flex items-start gap-0.5 rounded-full bg-base-300/80 px-0.5 opacity-0 backdrop-blur transition group-focus-within:opacity-100 group-hover:opacity-100',
-				mine ? 'left-2' : 'right-2'
+				'z-20 flex items-center gap-0.5 rounded-xl border border-white/10 bg-[#1b1726]/95 p-0.5 shadow-lg shadow-black/40 backdrop-blur transition',
+				actions
+					? 'absolute top-full mt-1 opacity-100'
+					: 'pointer-events-none absolute -top-3 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100',
+				mine ? 'right-3' : actions ? 'left-13' : 'right-3'
 			]}
 		>
-			<button
-				class="btn btn-ghost btn-xs"
-				title="Ответить"
-				aria-label="Ответить"
-				onclick={() => (chat.replyTo = item)}>↩</button
-			>
+			{@render act(ICON.reply, 'Ответить', () => {
+				chat.replyTo = item;
+				actions = false;
+			})}
 			{#if mine}
-				<button
-					class="btn btn-ghost btn-xs"
-					title="Изменить"
-					aria-label="Изменить"
-					onclick={startEdit}>✎</button
-				>
+				{@render act(ICON.edit, 'Изменить', () => {
+					actions = false;
+					startEdit();
+				})}
 			{/if}
 			{#if canDelete}
-				<button class="btn btn-ghost btn-xs" title="Удалить" aria-label="Удалить" onclick={remove}
-					>✕</button
-				>
+				{@render act(
+					ICON.del,
+					arm ? 'Точно удалить?' : 'Удалить',
+					() => {
+						if (!arm) {
+							arm = true;
+							setTimeout(() => (arm = false), 3000);
+							return;
+						}
+						actions = false;
+						arm = false;
+						void remove();
+					},
+					true
+				)}
 			{/if}
 		</div>
 	{/if}

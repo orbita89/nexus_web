@@ -564,7 +564,7 @@
 				<textarea
 					bind:this={input}
 					bind:value={text}
-					class="min-h-0 flex-1 resize-none border-0 bg-transparent px-1 py-1.5 text-sm outline-none placeholder:text-base-content/35 focus:outline-none"
+					class="min-h-0 flex-1 resize-none border-0 bg-transparent px-1 py-1.5 text-base outline-none placeholder:text-base-content/35 focus:outline-none lg:text-sm"
 					rows="1"
 					maxlength={MAX_BODY}
 					placeholder="@люди, #контент"
