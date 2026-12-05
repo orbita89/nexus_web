@@ -105,7 +105,7 @@
 		'fixed right-0 z-50 flex flex-col border-l border-white/[0.06] bg-[#0f0d16]/95 backdrop-blur-xl transition-transform duration-200',
 		'inset-y-0 w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
 		chat.sheet ? 'translate-x-0 shadow-2xl' : 'translate-x-full',
-		'lg:top-16 lg:z-10 lg:max-w-none lg:translate-x-0 lg:pt-0 lg:shadow-none',
+		'lg:top-0 lg:z-10 lg:max-w-none lg:translate-x-0 lg:pt-0 lg:shadow-none',
 		chat.collapsed ? 'lg:w-16' : 'lg:w-96'
 	]}
 >

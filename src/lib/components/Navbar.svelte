@@ -70,6 +70,9 @@
 		// Открытый на телефоне чат — во весь экран: шапка уходит под него (панель живёт в
 		// изолированном слое страницы, её z-50 шапку с z-20 не перекрывает).
 		chat.sheet ? 'z-0 lg:z-20' : 'z-20',
+		// Десктоп: панель чата идёт во всю высоту окна, шапка сайта кончается у её края — над
+		// чатом нет пустой полосы. Поиск, кнопка чата и аватар — левее панели.
+		session.status === 'authed' && (chat.collapsed ? 'lg:mr-16' : 'lg:mr-96'),
 		overArt
 			? 'border-transparent bg-transparent text-[#fbf6ee] [text-shadow:0_1px_10px_rgba(8,6,4,0.9)]'
 			: 'border-base-300 bg-base-100/85 backdrop-blur-md'
@@ -139,12 +142,7 @@
 				action="/search"
 				method="GET"
 				role="search"
-				class={[
-					'hidden w-full max-w-56 min-w-0 shrink sm:block',
-					// Поиск — над страницей, не над чатом: при раскрытой панели (w-96) отодвинуть его левее
-					// её края. 19rem = 24rem панели − 5rem кнопки чата и аватара с промежутками.
-					session.status === 'authed' && !chat.collapsed && 'lg:mr-[19rem] lg:max-w-64'
-				]}
+				class={['hidden w-full max-w-56 min-w-0 shrink sm:block']}
 			>
 				<TitleSearch
 					value={page.url.pathname === '/search' ? (page.url.searchParams.get('q') ?? '') : ''}
