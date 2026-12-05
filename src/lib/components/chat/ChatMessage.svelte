@@ -36,20 +36,50 @@
 	const inlineTime = $derived(!item.deleted && !!text && !item.attachment && !cards.length);
 	/** Меню по клику на автора: профиль или личное сообщение. Закрывается кликом мимо и Esc. */
 	let menu = $state(false);
-	/** Действия на телефоне: наведения нет — пузырь открывает их касанием, второе касание или касание мимо закрывает. */
+	/** Меню действий как в телеграме: правый клик (десктоп), касание пузыря (телефон) или «⋯» при наведении. */
 	let actions = $state(false);
-	/** Удаление — в два касания: первое взводит, второе удаляет (диалоги confirm на телефоне грубые). */
+	/** Меню раскрыть вверх, если под сообщением мало места (последние сообщения у поля ввода). */
+	let up = $state(false);
+	/** Удаление — в два нажатия: первое взводит, второе удаляет (confirm на телефоне грубый). */
 	let arm = $state(false);
 	const ICON = {
 		reply: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+		copy: 'M8 8h12v12H8zM16 8V4H4v12h4',
 		edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
-		del: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6'
+		del: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
+		more: 'M5 12h.01M12 12h.01M19 12h.01'
 	};
+	function openMenu() {
+		const r = row?.getBoundingClientRect();
+		up = !!r && window.innerHeight - r.bottom < 240;
+		arm = false;
+		actions = true;
+	}
+	function closeMenu() {
+		actions = false;
+		arm = false;
+	}
 	function tapBubble(e: MouseEvent) {
 		if (!matchMedia('(hover: none)').matches) return;
 		if ((e.target as HTMLElement).closest('a,button,textarea,input')) return;
-		actions = !actions;
-		arm = false;
+		if (actions) closeMenu();
+		else openMenu();
+	}
+	function onContext(e: MouseEvent) {
+		if (item.clientId || item.deleted || editing || session.status !== 'authed') return;
+		if ((e.target as HTMLElement).closest('a')) return;
+		e.preventDefault();
+		openMenu();
+	}
+	let copied = $state(false);
+	async function copyText() {
+		try {
+			await navigator.clipboard.writeText(text);
+			copied = true;
+			setTimeout(() => ((copied = false), closeMenu()), 700);
+		} catch {
+			closeMenu();
+		}
 	}
 	let row = $state<HTMLElement>();
 	$effect(() => {
@@ -129,14 +159,14 @@
 </script>
 
 <svelte:window
-	onclick={(e) => actions && !row?.contains(e.target as Node) && ((actions = false), (arm = false))}
+	onclick={(e) => actions && !row?.contains(e.target as Node) && closeMenu()}
+	onkeydown={(e) => e.key === 'Escape' && actions && closeMenu()}
 />
 
 <article
 	bind:this={row}
 	class={[
 		'group relative flex items-end gap-2 px-3 py-0.5',
-		{ 'mb-12': actions },
 		{ 'opacity-60': item.status === 'sending', 'flex-row-reverse': mine }
 	]}
 >
@@ -159,6 +189,7 @@
 		class="bubble w-fit max-w-[85%] min-w-0 rounded-[18px] px-3 py-2 text-white"
 		role="presentation"
 		onclick={tapBubble}
+		oncontextmenu={onContext}
 		class:mine
 		class:theirs={!mine}
 	>
@@ -330,72 +361,96 @@
 	</div>
 
 	{#if !item.clientId && !item.deleted && !editing && session.status === 'authed'}
-		<!-- Десктоп: плавающая панель иконок при наведении, поверх соседнего места, ширину у пузыря не берёт.
-		     Телефон: касание пузыря открывает ту же панель с подписями — крупные цели под палец. -->
-		{#snippet act(icon: string, label: string, onclick: () => void, danger = false)}
+		{#snippet row_(icon: string, label: string, onclick: () => void, danger = false)}
 			<button
 				type="button"
+				role="menuitem"
 				class={[
-					'flex items-center gap-1.5 rounded-lg transition',
-					actions ? 'px-3 py-2 text-sm' : 'size-7 justify-center',
-					danger
-						? 'text-red-300 hover:bg-red-500/20 hover:text-red-200'
-						: 'text-base-content/75 hover:bg-white/10 hover:text-base-content'
+					'flex w-full items-center gap-3.5 rounded-lg px-3 py-2 text-left text-sm transition',
+					danger ? 'text-red-300 hover:bg-red-500/15' : 'text-base-content/90 hover:bg-white/[0.07]'
 				]}
-				title={label}
-				aria-label={label}
 				{onclick}
 			>
 				<svg
-					class="size-4 shrink-0"
+					class="size-[18px] shrink-0 opacity-85"
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2"
+					stroke-width="1.8"
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					aria-hidden="true"><path d={icon} /></svg
-				>
-				{#if actions}<span>{label}</span>{/if}
+				>{label}
 			</button>
 		{/snippet}
-		<div
-			class={[
-				'z-20 flex items-center gap-0.5 rounded-xl border border-white/10 bg-[#1b1726]/95 p-0.5 shadow-lg shadow-black/40 backdrop-blur transition',
-				actions
-					? 'absolute top-full mt-1 opacity-100'
-					: 'pointer-events-none absolute -top-3 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100',
-				mine ? 'right-3' : actions ? 'left-13' : 'right-3'
-			]}
-		>
-			{@render act(ICON.reply, 'Ответить', () => {
-				chat.replyTo = item;
-				actions = false;
-			})}
-			{#if mine}
-				{@render act(ICON.edit, 'Изменить', () => {
-					actions = false;
-					startEdit();
+		<!-- Наведение (десктоп): «ответить» в один клик и «⋯» — всё меню. -->
+		{#if !actions}
+			<div
+				class={[
+					'pointer-events-none absolute -top-2 z-20 flex rounded-full border border-white/10 bg-[#1b1726]/95 p-0.5 opacity-0 shadow-lg shadow-black/40 transition group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100',
+					'right-3'
+				]}
+			>
+				{#each [{ d: ICON.reply, l: 'Ответить', f: () => (chat.replyTo = item) }, { d: ICON.more, l: 'Ещё', f: openMenu }] as b (b.l)}
+					<button
+						type="button"
+						class="flex size-7 items-center justify-center rounded-full text-base-content/70 transition hover:bg-white/10 hover:text-base-content"
+						title={b.l}
+						aria-label={b.l}
+						onclick={b.f}
+						><svg
+							class="size-4"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width={b.l === 'Ещё' ? 3 : 2}
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"><path d={b.d} /></svg
+						></button
+					>
+				{/each}
+			</div>
+		{/if}
+		{#if actions}
+			<div
+				role="menu"
+				class={[
+					'absolute z-30 w-52 rounded-xl border border-white/10 bg-[#1b1726]/97 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl',
+					up ? 'bottom-full mb-1' : 'top-full mt-1',
+					mine ? 'right-3' : 'left-13'
+				]}
+			>
+				{@render row_(ICON.reply, 'Ответить', () => {
+					chat.replyTo = item;
+					closeMenu();
 				})}
-			{/if}
-			{#if canDelete}
-				{@render act(
-					ICON.del,
-					arm ? 'Точно удалить?' : 'Удалить',
-					() => {
-						if (!arm) {
-							arm = true;
-							setTimeout(() => (arm = false), 3000);
-							return;
-						}
-						actions = false;
-						arm = false;
-						void remove();
-					},
-					true
-				)}
-			{/if}
-		</div>
+				{#if text}
+					{@render row_(ICON.copy, copied ? 'Скопировано' : 'Копировать текст', copyText)}
+				{/if}
+				{#if mine}
+					{@render row_(ICON.edit, 'Изменить', () => {
+						closeMenu();
+						startEdit();
+					})}
+				{/if}
+				{#if canDelete}
+					{@render row_(
+						ICON.del,
+						arm ? 'Точно удалить?' : 'Удалить',
+						() => {
+							if (!arm) {
+								arm = true;
+								return;
+							}
+							closeMenu();
+							void remove();
+						},
+						true
+					)}
+				{/if}
+			</div>
+		{/if}
 	{/if}
 </article>
 
