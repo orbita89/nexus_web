@@ -136,7 +136,12 @@
 				action="/search"
 				method="GET"
 				role="search"
-				class="hidden w-full max-w-56 min-w-0 shrink sm:block"
+				class={[
+					'hidden w-full max-w-56 min-w-0 shrink sm:block',
+					// Поиск — над страницей, не над чатом: при раскрытой панели (w-96) отодвинуть его левее
+					// её края. 19rem = 24rem панели − 5rem кнопки чата и аватара с промежутками.
+					session.status === 'authed' && !chat.collapsed && 'lg:mr-[19rem] lg:max-w-64'
+				]}
 			>
 				<TitleSearch
 					value={page.url.pathname === '/search' ? (page.url.searchParams.get('q') ?? '') : ''}

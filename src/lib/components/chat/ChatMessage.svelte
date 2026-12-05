@@ -136,7 +136,7 @@
 		<span class="size-8 shrink-0 rounded-full bg-base-300" aria-hidden="true"></span>
 	{/if}
 	<div
-		class="bubble w-fit max-w-[94%] min-w-0 rounded-2xl px-2.5 py-1.5 text-white"
+		class="bubble w-fit max-w-[85%] min-w-0 rounded-[18px] px-3 py-2 text-white"
 		class:mine
 		class:theirs={!mine}
 	>
@@ -175,7 +175,7 @@
 		{/if}
 
 		{#if item.reply_to}
-			<p class="mt-0.5 truncate border-l-2 border-primary/60 pl-2 text-xs text-base-content/50">
+			<p class="mt-0.5 truncate border-l-2 border-white/40 pl-2 text-xs text-white/60">
 				{#if quoted && !quoted.deleted}
 					{#if quoted.author}
 						<a href="/u/{quoted.author.username}" class="font-bold link-hover"
@@ -339,32 +339,15 @@
 </article>
 
 <style>
-	/* Пузырь с хвостиком у нижнего угла — как в телеграме. */
-	.bubble {
-		position: relative;
-	}
-	.bubble::after {
-		content: '';
-		position: absolute;
-		bottom: 0;
-		width: 0;
-		height: 0;
-		border-top: 14px solid transparent;
-	}
+	/* Пузыри в цветах сайта: свои — фиолетовый градиент «Кассандры», чужие — тёмное стекло. */
 	.mine {
-		background: #2b5278;
-		border-bottom-right-radius: 3px;
-	}
-	.mine::after {
-		right: -7px;
-		border-left: 8px solid #2b5278;
+		background: linear-gradient(135deg, #7c3aed, #9333ea 60%, #a855f7);
+		border-bottom-right-radius: 6px;
+		box-shadow: 0 6px 18px -8px rgb(147 51 234 / 0.6);
 	}
 	.theirs {
-		background: #182533;
-		border-bottom-left-radius: 3px;
-	}
-	.theirs::after {
-		left: -7px;
-		border-right: 8px solid #182533;
+		background: rgb(255 255 255 / 0.06);
+		border: 1px solid rgb(255 255 255 / 0.06);
+		border-bottom-left-radius: 6px;
 	}
 </style>

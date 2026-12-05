@@ -103,7 +103,7 @@
 		// @container: от него считают ширину шапки карточки (100cqw) — чтобы она занимала страницу
 		// без панели чата, а не всё окно.
 		'@container relative isolate flex min-h-screen flex-col overflow-x-clip',
-		!reading && chatOn && (chat.collapsed ? 'lg:pr-16' : 'lg:pr-80')
+		!reading && chatOn && (chat.collapsed ? 'lg:pr-16' : 'lg:pr-96')
 	]}
 >
 	<!-- Фиолетовый отсвет от «Кассандры» держится на фоне всей страницы, куда бы её ни пролистали. -->

@@ -102,11 +102,11 @@
 <aside
 	aria-label="Чат"
 	class={[
-		'fixed right-0 z-50 flex flex-col border-l border-base-300 bg-base-200 transition-transform duration-200',
+		'fixed right-0 z-50 flex flex-col border-l border-white/[0.06] bg-[#0f0d16]/95 backdrop-blur-xl transition-transform duration-200',
 		'inset-y-0 w-full max-w-sm pt-[env(safe-area-inset-top)]',
 		chat.sheet ? 'translate-x-0 shadow-2xl' : 'translate-x-full',
 		'lg:top-16 lg:z-10 lg:max-w-none lg:translate-x-0 lg:pt-0 lg:shadow-none',
-		chat.collapsed ? 'lg:w-16' : 'lg:w-80'
+		chat.collapsed ? 'lg:w-16' : 'lg:w-96'
 	]}
 >
 	{#if chat.collapsed}
@@ -141,12 +141,15 @@
 				<button class="btn btn-xs" onclick={retryRealtime}>Подключиться здесь</button>
 			</div>
 		{/if}
-		<div class="flex items-center justify-end gap-1 px-2 py-2">
-			<p class="mr-auto pl-2 text-xs font-bold tracking-widest text-base-content/60 uppercase">
-				Чат
+		<div class="flex items-center justify-end gap-0.5 px-3 pt-3 pb-2">
+			<p class="mr-auto flex items-center gap-2 pl-1 text-base font-extrabold tracking-tight">
+				<span class="size-2 rounded-full bg-primary shadow-[0_0_10px] shadow-primary/70"></span>Чат
 			</p>
 			<button
-				class={['btn btn-square btn-ghost btn-sm', { 'text-primary': people }]}
+				class={[
+					'btn btn-square rounded-xl btn-ghost text-base-content/60 btn-sm hover:text-base-content',
+					{ 'text-primary': people }
+				]}
 				title="Найти человека"
 				aria-label="Найти человека"
 				aria-pressed={people}
@@ -167,7 +170,7 @@
 			{#if systemRoom && !people}
 				<button
 					class={[
-						'btn btn-square btn-ghost btn-sm',
+						'btn btn-square rounded-xl btn-ghost text-base-content/60 btn-sm hover:text-base-content',
 						{ 'text-base-content/40': chat.muted(systemRoom) }
 					]}
 					title={chat.muted(systemRoom) ? 'Вернуть уведомления' : 'Заглушить'}
@@ -194,7 +197,7 @@
 				</button>
 				{#if !chat.currentHidden}
 					<button
-						class="btn btn-square btn-ghost btn-sm"
+						class="btn btn-square rounded-xl btn-ghost text-base-content/60 btn-sm hover:text-base-content"
 						title="Убрать из «Моих чатов»"
 						aria-label="Убрать из списка"
 						onclick={() => chat.setHidden(systemRoom, true)}>✕</button
@@ -203,7 +206,10 @@
 			{/if}
 			{#if chat.current && !people}
 				<button
-					class={['btn btn-square btn-ghost btn-sm', { 'text-primary': chat.roomSearch }]}
+					class={[
+						'btn btn-square rounded-xl btn-ghost text-base-content/60 btn-sm hover:text-base-content',
+						{ 'text-primary': chat.roomSearch }
+					]}
 					title="Поиск по чату"
 					aria-label="Поиск по чату"
 					aria-pressed={chat.roomSearch}
@@ -225,7 +231,7 @@
 			{#if chat.unread}
 				<!-- Непрочитанное копится в общих чатах, которые человек не открывал. -->
 				<button
-					class="btn btn-square btn-ghost btn-sm"
+					class="btn btn-square rounded-xl btn-ghost text-base-content/60 btn-sm hover:text-base-content"
 					title="Прочитать всё"
 					aria-label="Прочитать всё"
 					onclick={() => chat.readAll()}
@@ -242,7 +248,7 @@
 			{/if}
 			<a
 				href="/chat"
-				class="btn btn-square btn-ghost btn-sm"
+				class="btn btn-square rounded-xl btn-ghost text-base-content/60 btn-sm hover:text-base-content"
 				title="Каталог комнат"
 				aria-label="Каталог комнат"
 			>
@@ -257,7 +263,7 @@
 			</a>
 			<!-- Одна кнопка на оба размера: на широком экране сворачивает панель, на узком — закрывает шторку. -->
 			<button
-				class="btn btn-square btn-ghost btn-sm"
+				class="btn btn-square rounded-xl btn-ghost text-base-content/60 btn-sm hover:text-base-content"
 				title="Свернуть"
 				aria-label="Свернуть чат"
 				onclick={collapse}
@@ -273,17 +279,21 @@
 			</button>
 		</div>
 		<!-- «Каталог» — сам чат, чипы переключают общие ленты; «Каналы» и «Чаты» — списки. -->
-		<div class={['px-4 pb-1', { hidden: people }]}>
-			<div class="flex rounded-full bg-base-300/60 p-1" role="tablist" aria-label="Разделы чата">
+		<div class={['px-3 pb-2', { hidden: people }]}>
+			<div
+				class="flex rounded-xl bg-white/[0.04] p-1 ring-1 ring-white/[0.06]"
+				role="tablist"
+				aria-label="Разделы чата"
+			>
 				{#each tabs as t (t.tab)}
 					{@const unread = chat.unreadByTab[t.tab]}
 					<button
 						role="tab"
 						aria-selected={chat.tab === t.tab && !chat.adhoc}
 						class={[
-							'flex flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-1 text-[0.65rem] font-bold tracking-wider uppercase transition',
+							'flex flex-1 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition',
 							chat.tab === t.tab && !chat.adhoc
-								? 'bg-base-100 text-base-content shadow-sm'
+								? 'bg-white/10 text-base-content shadow-sm'
 								: 'text-base-content/50 hover:text-base-content'
 						]}
 						onclick={() => chat.setTab(t.tab)}
@@ -299,7 +309,12 @@
 					{#each TOPICS as t (t.slug)}
 						{@const unread = chat.unreadOf(`room:${t.slug}`)}
 						<button
-							class={['badge badge-sm', chat.topic === t.slug ? 'badge-primary' : 'badge-ghost']}
+							class={[
+								'rounded-full px-2.5 py-0.5 text-xs font-medium transition',
+								chat.topic === t.slug
+									? 'bg-primary text-primary-content'
+									: 'bg-white/[0.05] text-base-content/70 hover:bg-white/10'
+							]}
 							aria-pressed={chat.topic === t.slug}
 							onclick={() => chat.setTopic(t.slug)}
 							>{t.title}{#if unread}&nbsp;<span

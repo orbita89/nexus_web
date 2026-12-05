@@ -44,7 +44,7 @@
 {:else if entity}
 	<a
 		href={entityHref(entity)}
-		class="mt-1 flex items-center gap-2 rounded-box bg-base-300/40 p-1.5 transition hover:bg-base-300"
+		class="mt-1 flex items-center gap-2 rounded-xl bg-black/25 p-1.5 transition hover:bg-black/40"
 	>
 		<span class="w-8 shrink-0">
 			<Poster title={entity.title} kind={entity.kind} coverUrl={entity.cover_url} small />

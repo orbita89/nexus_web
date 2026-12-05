@@ -243,7 +243,7 @@
 <div class="flex min-h-0 flex-1 flex-col">
 	<!-- У системного чата шапки нет: название уже написано на вкладке, а заглушать его нечего. -->
 	{#if !system}
-		<header class="flex items-center gap-2 border-b border-base-300 px-2 pb-2">
+		<header class="flex items-center gap-2.5 border-b border-white/[0.06] px-3 pb-2.5">
 			{#if chat.adhoc}
 				<button
 					class="btn btn-square btn-ghost btn-sm"
@@ -412,7 +412,7 @@
 		<!-- Писать некуда: комнаты нет. -->
 	{:else if session.status === 'authed'}
 		<form
-			class="border-t border-base-300 p-2"
+			class="border-t border-white/[0.06] p-3"
 			onsubmit={(e) => {
 				e.preventDefault();
 				submit();
@@ -497,7 +497,9 @@
 					{/each}
 				</ul>
 			{/if}
-			<div class="flex items-center gap-2">
+			<div
+				class="flex items-end gap-1 rounded-2xl bg-white/[0.05] p-1 ring-1 ring-white/[0.08] transition focus-within:ring-primary/50"
+			>
 				<input
 					bind:this={file}
 					type="file"
@@ -510,7 +512,10 @@
 				<div class="relative shrink-0">
 					<button
 						type="button"
-						class={['btn btn-square btn-ghost btn-sm', { 'text-primary': attachMenu || attaching }]}
+						class={[
+							'btn btn-square rounded-xl btn-ghost text-base-content/50 btn-sm hover:text-base-content',
+							{ 'text-primary': attachMenu || attaching }
+						]}
 						aria-label="Прикрепить"
 						title="Прикрепить"
 						aria-expanded={attachMenu}
@@ -559,7 +564,7 @@
 				<textarea
 					bind:this={input}
 					bind:value={text}
-					class="min-h-0 flex-1 resize-none rounded-2xl border-0 bg-base-200 py-2.5 text-sm outline-none focus:outline-none"
+					class="min-h-0 flex-1 resize-none border-0 bg-transparent px-1 py-1.5 text-sm outline-none placeholder:text-base-content/35 focus:outline-none"
 					rows="1"
 					maxlength={MAX_BODY}
 					placeholder="@люди, #контент"
@@ -570,8 +575,19 @@
 					oninput={(e) => (caret = e.currentTarget.selectionStart)}
 					onblur={() => setTimeout(() => (caret = 0), 150)}></textarea>
 				<button
-					class="btn border-orange-500 bg-orange-500 text-white btn-sm hover:bg-orange-600"
-					disabled={!text.trim() && !picture}>➤</button
+					class="btn btn-square rounded-xl border-0 bg-linear-to-br from-orange-400 to-orange-600 text-white shadow-md shadow-orange-500/30 btn-sm hover:brightness-110 disabled:bg-white/[0.06] disabled:bg-none disabled:shadow-none"
+					aria-label="Отправить"
+					disabled={!text.trim() && !picture}
+					><svg
+						class="size-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg
+					></button
 				>
 			</div>
 		</form>
