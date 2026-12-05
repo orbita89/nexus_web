@@ -141,10 +141,36 @@
 				<button class="btn btn-xs" onclick={retryRealtime}>Подключиться здесь</button>
 			</div>
 		{/if}
-		<div class="flex items-center justify-end gap-0.5 px-3 pt-3 pb-2">
-			<p class="mr-auto flex items-center gap-2 pl-1 text-base font-extrabold tracking-tight">
-				<span class="size-2 rounded-full bg-primary shadow-[0_0_10px] shadow-primary/70"></span>Чат
-			</p>
+		<div class="flex items-center justify-end gap-0 px-2 py-1.5">
+			<!-- Одна строка вместо двух: вкладки слева, кнопки справа — комнате больше места. -->
+			{#if people}
+				<p class="mr-auto pl-1 text-sm font-bold">Найти человека</p>
+			{:else}
+				<div
+					class="mr-auto flex min-w-0 rounded-lg bg-white/[0.04] p-0.5"
+					role="tablist"
+					aria-label="Разделы чата"
+				>
+					{#each tabs as t (t.tab)}
+						{@const unread = chat.unreadByTab[t.tab]}
+						<button
+							role="tab"
+							aria-selected={chat.tab === t.tab && !chat.adhoc}
+							class={[
+								'flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition',
+								chat.tab === t.tab && !chat.adhoc
+									? 'bg-white/10 text-base-content'
+									: 'text-base-content/50 hover:text-base-content'
+							]}
+							onclick={() => chat.setTab(t.tab)}
+							>{t.title}{#if unread}<span
+									class="badge badge-xs badge-primary"
+									aria-label="Непрочитанных: {unread}">{unreadLabel(unread)}</span
+								>{/if}</button
+						>
+					{/each}
+				</div>
+			{/if}
 			<button
 				class={[
 					'btn btn-square rounded-xl btn-ghost text-base-content/60 btn-sm hover:text-base-content',
@@ -279,33 +305,9 @@
 			</button>
 		</div>
 		<!-- «Каталог» — сам чат, чипы переключают общие ленты; «Каналы» и «Чаты» — списки. -->
-		<div class={['px-3 pb-2', { hidden: people }]}>
-			<div
-				class="flex rounded-xl bg-white/[0.04] p-1 ring-1 ring-white/[0.06]"
-				role="tablist"
-				aria-label="Разделы чата"
-			>
-				{#each tabs as t (t.tab)}
-					{@const unread = chat.unreadByTab[t.tab]}
-					<button
-						role="tab"
-						aria-selected={chat.tab === t.tab && !chat.adhoc}
-						class={[
-							'flex flex-1 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition',
-							chat.tab === t.tab && !chat.adhoc
-								? 'bg-white/10 text-base-content shadow-sm'
-								: 'text-base-content/50 hover:text-base-content'
-						]}
-						onclick={() => chat.setTab(t.tab)}
-						>{t.title}{#if unread}<span
-								class="badge badge-xs badge-primary"
-								aria-label="Непрочитанных: {unread}">{unreadLabel(unread)}</span
-							>{/if}</button
-					>
-				{/each}
-			</div>
+		<div class={['px-3 pb-2', { hidden: people || chat.tab !== 'catalog' || chat.adhoc }]}>
 			{#if chat.tab === 'catalog' && !chat.adhoc}
-				<div class="mt-2 flex flex-wrap gap-1" role="group" aria-label="Раздел каталога">
+				<div class="flex flex-wrap gap-1" role="group" aria-label="Раздел каталога">
 					{#each TOPICS as t (t.slug)}
 						{@const unread = chat.unreadOf(`room:${t.slug}`)}
 						<button

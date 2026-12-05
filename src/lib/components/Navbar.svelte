@@ -66,7 +66,10 @@
 
 <header
 	class={[
-		'sticky top-0 z-20 border-b transition-colors',
+		'sticky top-0 border-b transition-colors',
+		// Открытый на телефоне чат — во весь экран: шапка уходит под него (панель живёт в
+		// изолированном слое страницы, её z-50 шапку с z-20 не перекрывает).
+		chat.sheet ? 'z-0 lg:z-20' : 'z-20',
 		overArt
 			? 'border-transparent bg-transparent text-[#fbf6ee] [text-shadow:0_1px_10px_rgba(8,6,4,0.9)]'
 			: 'border-base-300 bg-base-100/85 backdrop-blur-md'

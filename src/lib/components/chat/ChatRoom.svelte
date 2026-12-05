@@ -243,7 +243,7 @@
 <div class="flex min-h-0 flex-1 flex-col">
 	<!-- У системного чата шапки нет: название уже написано на вкладке, а заглушать его нечего. -->
 	{#if !system}
-		<header class="flex items-center gap-2.5 border-b border-white/[0.06] px-3 pb-2.5">
+		<header class="flex items-center gap-2 border-b border-white/[0.06] px-2 pb-1.5">
 			{#if chat.adhoc}
 				<button
 					class="btn btn-square btn-ghost btn-sm"
@@ -251,7 +251,7 @@
 					onclick={() => chat.back()}>‹</button
 				>
 			{/if}
-			<RoomIcon {meta} size="size-8" />
+			<RoomIcon {meta} size="size-7" />
 			<div class="min-w-0 flex-1">
 				{#if meta.href}
 					<a href={meta.href} class="block truncate text-sm font-bold hover:underline"
